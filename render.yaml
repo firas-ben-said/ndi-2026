@@ -7,10 +7,10 @@ services:
     runtime: docker
     plan: free # sleeps after 15 min idle; in-memory state resets on wake / deploy
     region: frankfurt
-    branch: main
+    branch: develop
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
-    autoDeployTrigger: checksPass # redeploy on push to main once GitHub checks are green
+    autoDeployTrigger: checksPass # redeploy on push to develop once GitHub checks are green
     envVars:
       # Pages URL, e.g. https://ndi-2026.pages.dev: the proxy keeps the browser's Origin
       - key: NAMIB_MCP_ALLOWED_ORIGINS
