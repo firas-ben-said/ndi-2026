@@ -11,6 +11,7 @@ import { scoutHazards, type ScoutHazardId } from './scoutHazards'
 import { actorElement, actorNames, actors } from './mapActors'
 const earthUrl = 'https://earth.google.com/web/@-24.50145,15.7995,900a,7500d,35y,0h,0t,0r'
 const googleKeyRequired = 'Clé Google Maps requise'
+const emptyTrail: Coordinate[][] = []
 
 function actorIcon(id: ActorId) {
   return divIcon({ className: 'namib-leaflet-marker', html: actorElement(id), iconSize: [72, 72], iconAnchor: [36, 67] })
@@ -73,7 +74,7 @@ export function MissionMap(props: MissionMapProps) {
   const [followSelection, setFollowSelection] = useState<ActorId>('explorer')
   const trackedActor = props.canFollow && !props.picker ? following : null
   const trailActor = trackedActor ?? props.selectedActor ?? 'explorer'
-  const recordedTrail = props.actorTrails ? props.actorTrails[trailActor] ?? [] : undefined
+  const recordedTrail = props.actorTrails ? props.actorTrails[trailActor] ?? emptyTrail : undefined
   const [basemap, setBasemap] = useState<'satellite' | 'streets'>('satellite')
   const [expanded, setExpanded] = useState(false)
   const [mapToolsOpen, setMapToolsOpen] = useState(false)
@@ -110,7 +111,7 @@ export function MissionMap(props: MissionMapProps) {
     lines.current = {
       alternateCasing: polyline([], { color: '#fff8e5', weight: 8, opacity: 0.8, interactive: false }).addTo(instance),
       alternate: polyline([], { color: '#865019', weight: 4.5, dashArray: '8 8', interactive: false }).addTo(instance),
-      traveled: polyline([], { color: '#28533c', weight: 5, opacity: 0.9, interactive: false }).addTo(instance),
+      traveled: polyline([], { color: '#28533c', weight: 5, opacity: 0.9, interactive: false, className: 'namib-traveled-line' }).addTo(instance),
       remainingCasing: polyline([], { color: '#fffdf3', weight: 9, opacity: 0.96, interactive: false }).addTo(instance),
       remaining: polyline([], { color: '#145ee8', weight: 5.5, interactive: false }).addTo(instance),
       scanned: polyline([], { color: '#56e0b1', weight: 4, dashArray: '4 7', interactive: false }).addTo(instance),
