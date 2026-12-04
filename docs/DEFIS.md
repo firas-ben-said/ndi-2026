@@ -21,3 +21,10 @@
 
 - Serveur MCP sur `POST /mcp` : outils cockpit, alertes, check-list, QG et logs.
 - Démo : `npx @modelcontextprotocol/inspector` puis `http://localhost:8080/mcp`.
+
+## Démo rapide
+
+```bash
+make setup && make dev   # API :8080 + front :5173
+curl localhost:8080/      # version terminal
+```
