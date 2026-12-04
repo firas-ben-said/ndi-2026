@@ -14,6 +14,8 @@
   font: 14px/1.45 'Manrope Variable', system-ui, sans-serif;
 }
 
+.namib.namib-embedded { min-height: calc(100dvh - var(--navbar-height)); }
+
 .namib button, .namib select, .namib input { font: inherit; color: inherit; }
 .namib button { cursor: pointer; }
 .namib button:disabled { cursor: default; }
@@ -32,7 +34,6 @@
   border-bottom: 1px solid #d4dace;
 }
 .namib-identity { display: flex; gap: 9px; align-items: center; white-space: nowrap; }
-.namib-identity a { display: inline-flex; align-items: center; gap: inherit; color: var(--pine); text-decoration: none; }
 .namib-identity a:hover strong { text-decoration: underline; text-underline-offset: .18em; }
 .namib-identity strong { font-size: 23px; font-weight: 850; letter-spacing: -.025em; }
 .namib-mark { display: grid; place-items: center; color: var(--pine); }
@@ -49,7 +50,11 @@
 }
 .namib-sim > span { width: 7px; height: 7px; border-radius: 50%; background: #4c7953; }
 
-.namib .namib-workspace { position: relative; min-height: 610px; height: calc(100dvh - 68px); max-width: none; margin: 0; padding: 0; isolation: isolate; }
+.namib-source { display: flex; align-items: center; justify-content: flex-end; height: 32px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.namib-source .namib-sim { background: transparent; padding: 0; }
+.namib-source + .namib-workspace { --cockpit-bars: calc(var(--navbar-height) + 32px); }
+
+.namib .namib-workspace { position: relative; min-height: 610px; height: calc(100dvh - var(--cockpit-bars, 68px)); max-width: none; margin: 0; padding: 0; isolation: isolate; }
 .namib-map-shell, .namib-map { position: absolute; inset: 0; background: #a88962; }
 .namib-map.leaflet-container { font-family: inherit; contain: paint; }
 .namib-google-map { position: absolute; inset: 0; z-index: 410; visibility: hidden; }
@@ -258,7 +263,7 @@
   .namib-top { min-height: 56px; padding: 8px 12px; gap: 5px; }
   .namib-identity { gap: 4px; }
   .namib-identity strong { font-size: 16px; }
-  .namib-mark svg, .namib-identity a svg { width: 21px; height: 21px; }
+  .namib-mark svg { width: 21px; height: 21px; }
   .namib-view-switch { padding: 2px; }
   .namib-view-switch button { min-height: 44px; padding: 3px 8px; font-size: 11px; }
   .namib-sim { font-size: 10px; padding: 5px 7px; gap: 4px; }
@@ -430,7 +435,6 @@
 .namib-timeline li > :first-child { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .namib-timeline p { color: var(--muted); margin: 4px 0; font-size: 13px; }
 .namib-timeline button { min-height: 44px; color: var(--ink); text-decoration: underline; background: transparent; border: 0; padding: 0; text-underline-offset: 3px; }
-.namib-qg-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; padding: 0 8px; }
 .namib-hazard-alert { display: flex; align-items: center; gap: 8px; padding: 6px 10px; color: #513211; background: #fff1d4; border-top: 1px solid #ddbb7e; }
 .namib-hazard-alert p { flex: 1; margin: 0; font-size: 12px; }
 .namib-hazard-alert span { display: block; }

@@ -31,7 +31,7 @@ export function HeaderBar({ data, live, streamMode, sending, onOpenReport, onSos
   return (
     <header className="bh-header">
       <div className="bh-brand">
-        <a className="bh-logo" href="#/" title="Retour au cockpit" aria-label="Retour au cockpit">
+        <a className="bh-logo" href="#/map" title="Retour au cockpit" aria-label="Retour au cockpit">
           <Icon name="shield" size={20} />
         </a>
         <div>
@@ -70,7 +70,7 @@ export function HeaderBar({ data, live, streamMode, sending, onOpenReport, onSos
         <button type="button" className="bh-btn bh-report-btn" onClick={onOpenReport}>
           <Icon name="plus" size={14} /> Signaler
         </button>
-        <a className="bh-btn" href="#/">
+        <a className="bh-btn" href="#/map">
           <Icon name="back" size={14} /> Cockpit
         </a>
         <button type="button" className="bh-sos" disabled={sending} onClick={onSos}>

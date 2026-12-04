@@ -49,8 +49,7 @@ Le sélecteur de la carte propose le satellite local, les pistes, Google Satelli
 
 ## Interface « Portale »
 
-L'app ouvre le cockpit par défaut. L'intro « Portale » reste disponible via **Accueil**
-(`#/accueil`), avec un accès direct au cockpit même pendant le chargement :
+L’app ouvre **Accueil** (`#/accueil`) par défaut. La barre de navigation commune donne accès à la **Carte** (`#/map`) dès le chargement de l’intro « Portale » :
 préchargeur blanc (grand logotype pâle, compteur jusqu'à 100 % calé sur les octets réellement
 téléchargés), la photo du désert grandit depuis le centre, la lumière de la carte de verre
 s'allume en vacillant, puis le titre « Seul dans le Namib / Jamais seul » apparaît mot à mot. Au

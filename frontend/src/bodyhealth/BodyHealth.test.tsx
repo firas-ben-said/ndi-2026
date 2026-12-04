@@ -123,7 +123,7 @@ describe('<BodyHealth />', () => {
     expect(screen.getByText('Bracelet relié')).toBeTruthy()
     expect(screen.getByText('ATTENTION', { selector: '.bh-pill' })).toBeTruthy()
     expect(screen.getByText(/Sesriem \(-24.71, 15.39\)/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Retour au cockpit' }).getAttribute('href')).toBe('#/')
+    expect(screen.getByRole('link', { name: 'Retour au cockpit' }).getAttribute('href')).toBe('#/map')
     expect(screen.getByText('125').closest('.bh-metric')?.className).toContain('st-warning')
     expect(screen.getByText('MARCHE')).toBeTruthy()
     expect(screen.getByText('71/100')).toBeTruthy()

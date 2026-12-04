@@ -1,6 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type MouseEvent } from 'react'
 import './App.css'
-import { GameNavigation } from './components/GameNavigation'
 import { AlertBanner } from './components/AlertBanner'
 import { McpProposals } from './components/McpProposals'
 import { takeHandoff } from './portale/handoff'
@@ -20,10 +19,10 @@ const PinguGame = lazy(() => import('./game/Game').then(({ Game }) => ({ default
 const ROUTES = {
   accueil: { label: 'Accueil', page: Portale },
   map: { label: 'Carte', page: MapCockpit },
-  detective: { label: 'Détective', page: Detective },
+  detective: { label: 'Data Detective', page: Detective },
   bodyhealth: { label: 'bodyHealth', page: BodyHealth },
   hq: { label: 'QG', page: HQ },
-  escape: { label: 'Escape', page: Escape },
+  escape: { label: 'Cyber Escape Challenge', page: Escape },
   ia: { label: 'IA', page: Assistant },
   'admin/logs': { label: 'Logs', page: Logs },
   incidents: { label: 'Incidents', page: Incident },
@@ -38,7 +37,7 @@ function useRoute(): RouteState {
     const r = location.hash.replace(/^#\/?/, '')
     if (r === 'map/sante') return { route: 'map', fieldView: 'explorer' }
     if (r === 'checklist') return { route: 'map', fieldView: 'checklist' }
-    if (!r || r === 'vigilance' || r === 'home') return { route: 'map' }
+    if (r === 'vigilance' || r === 'home') return { route: 'map' }
     if (r === 'detective/sesriem') return { route: 'detective', missionAudit: true }
     const segments = r.split('/')
     if (segments[0] === 'incidents') {
@@ -56,14 +55,14 @@ function useRoute(): RouteState {
       }
       return { route: 'incidents', incidentId: decodedId }
     }
-    return { route: Object.hasOwn(ROUTES, r) ? (r as Route) : 'map' }
+    return { route: Object.hasOwn(ROUTES, r) ? (r as Route) : 'accueil' }
   }
   const [route, setRoute] = useState<RouteState>(read)
   useEffect(() => {
     const on = (event: HashChangeEvent) => {
       const next = read()
       setRoute(next)
-      const previousMap = /#\/?(?:map(?:\/sante)?)?$/.test(event.oldURL)
+      const previousMap = /#\/?(?:map(?:\/sante)?)$/.test(event.oldURL)
       if (!previousMap || next.route !== 'map') document.documentElement.scrollTop = 0
     }
     window.addEventListener('hashchange', on)
@@ -78,28 +77,40 @@ function PortalOut() {
   return on ? <div className="portal-out" aria-hidden="true" /> : null
 }
 
+const PRIMARY_ROUTES = ['accueil', 'map', 'hq'] as const
+const MORE_ROUTES = ['bodyhealth', 'escape', 'game', 'detective', 'ia'] as const
+
 function PageNavigation({ active }: { active: Route }) {
+  const pinguExit = active === 'game' ? '' : undefined
+  const links = (routes: readonly Route[]) => routes.map((name) => (
+    <a key={name} href={`#/${name}`} aria-current={active === name ? 'page' : undefined}
+      data-pingu-exit={pinguExit}>{ROUTES[name].label}</a>
+  ))
+
   return (
-    <header className="topbar enter-bar">
-      <a className="brand" href="#/accueil"><span className="brand-dot" aria-hidden="true" />Namib</a>
-      <nav aria-label="Navigation principale">
-        <a href="#/map">Carte</a>
-        <a href="#/hq" aria-current={active === 'hq' ? 'page' : undefined}>QG</a>
-        <details className="topbar-tools" key={active}>
-          <summary>Plus</summary>
-          <div>
-            {(['escape', 'game', 'detective', 'ia', 'bodyhealth'] as const).map((name) => (
-              <a key={name} href={`#/${name}`} aria-current={active === name ? 'page' : undefined}>{ROUTES[name].label}</a>
-            ))}
-          </div>
-        </details>
-      </nav>
+    <header className={`topbar${active === 'game' ? ' topbar-game' : ''}`}>
+      <div className="topbar-inner">
+        <span className="brand"><span className="brand-dot" aria-hidden="true" />NAMIB</span>
+        <nav aria-label="Navigation principale">
+          {links(PRIMARY_ROUTES)}
+          <details className="topbar-tools" key={active} onClick={(event) => {
+            if (event.target instanceof Element && event.target.closest('a')) event.currentTarget.open = false
+          }}>
+            <summary>Plus</summary>
+            <div>{links(MORE_ROUTES)}</div>
+          </details>
+        </nav>
+      </div>
     </header>
   )
 }
 
-export default function App() {
-  const route = useRoute()
+function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault()
+  document.getElementById('main')?.focus()
+}
+
+function RoutePage({ route }: { route: RouteState }) {
   if (route.route === 'accueil') {
     // The Portale intro: full screen, GSAP and its photos load only here.
     return (
@@ -144,12 +155,11 @@ export default function App() {
   if (route.route === 'incidents') {
     return (
       <>
-        <a className="skip" href="#main">Aller au contenu</a>
+        <a className="skip" href="#main" onClick={skipToContent}>Aller au contenu</a>
         <PortalOut />
-        <PageNavigation active={route.route} />
         <AlertBanner />
         <McpProposals variant="banner" />
-        <main id="main" key={route.route} className="enter">
+        <main id="main" tabIndex={-1} key={route.route} className="enter">
           <Incident key={route.incidentId ?? route.incidentError} incidentId={route.incidentId} routeError={route.incidentError} />
         </main>
       </>
@@ -159,20 +169,27 @@ export default function App() {
   const Page = ROUTES[route.route].page
   return (
     <>
-      <a className="skip" href="#main">
+      <a className="skip" href="#main" onClick={skipToContent}>
         Aller au contenu
       </a>
       <PortalOut />
-      {route.route === 'escape' || route.route === 'detective'
-        ? <GameNavigation active={route.route} />
-        : <PageNavigation active={route.route} />}
       {route.route !== 'hq' && !route.missionAudit && <AlertBanner />}
       {route.route !== 'ia' && <McpProposals variant="banner" />}
-      <main id="main" key={route.route} className="enter">
+      <main id="main" tabIndex={-1} key={route.route} className="enter">
         <Suspense fallback={<p aria-busy="true">Chargement…</p>}>
           <Page />
         </Suspense>
       </main>
+    </>
+  )
+}
+
+export default function App() {
+  const route = useRoute()
+  return (
+    <>
+      <PageNavigation active={route.route} />
+      <RoutePage route={route} />
     </>
   )
 }
