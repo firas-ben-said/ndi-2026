@@ -66,6 +66,7 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
   const [view, setView] = useState<'field' | 'base'>('field')
   const [replay, setReplay] = useState(initialReplay)
   const [rerouted, setRerouted] = useState(false)
+  const [walkedBeforeReroute, setWalkedBeforeReroute] = useState<Coordinate[]>([])
   const [incidentView, setIncidentView] = useState<IncidentView | null>(null)
   const [incidentLoadError, setIncidentLoadError] = useState(false)
   const [sharedRunId, setSharedRunId] = useState(() => sessionStorage.getItem('namib-mission-run'))
@@ -89,6 +90,11 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
   const selectedPlan = planned?.options[option]
   const comparisonTrack = started ? undefined : planned?.options[1 - option]?.track
   const missionTrack = demoTrack ?? selectedPlan?.track ?? route
+  const actorTrails = demo?.trails
+    ? { explorer: demo.trails.wearable, CH2019: demo.trails.CH2019, QrX16: demo.trails.QrX16 }
+    : !demo && walkedBeforeReroute.length
+      ? { explorer: [[...walkedBeforeReroute, ...routeProgress(missionTrack, elapsed).traveled.slice(1)]] }
+      : undefined
   const routeName = demo ? routes['access-road'].name : selectedPlan ? routeLabels[selectedPlan.profile] : routes[route].name
   const destinationName = demo ? destinations.canyon.name : planned ? 'Point sur la carte' : destinations[destination].name
   const positions = actorPositions(missionTrack, elapsed, reported)
@@ -251,6 +257,7 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
   function resetMission() {
     setReplay(initialReplay)
     setRerouted(false)
+    setWalkedBeforeReroute([])
     setPlanned(null)
     setPicking(false)
     setChecked([false, false, false])
@@ -279,6 +286,8 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
     setOption(0)
     setPicking(false)
     if (started) {
+      const walked = routeProgress(missionTrack, elapsed).traveled
+      setWalkedBeforeReroute((previous) => previous.concat(previous.length ? walked.slice(1) : walked).slice(-120))
       setRerouted(true)
       setReplay((state) => ({ ...state, elapsed: 0 }))
       if (automaticScout) scanAhead(result.options[0].track.points)
@@ -339,7 +348,7 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
       </header>
       <main className={`namib-workspace${selectedRobot && sheetOpen ? ' is-robot-sheet' : ''}${panel === 'explorer' && demo?.health ? ' is-health-sheet' : ''}`} id="main">
         <MissionMap route={missionTrack} positions={positions} staleAgeSeconds={staleAgeSeconds} reported={reported} alternateVisible={panel === 'preview'}
-          actorTrails={demo?.trails && { explorer: demo.trails.wearable, CH2019: demo.trails.CH2019, QrX16: demo.trails.QrX16 }}
+          actorTrails={actorTrails}
           elapsed={elapsed} playing={playing || anyRoverMoving} canFollow={view === 'field' && panel !== 'incident' && panel !== 'preview' && !arrived}
           selectedActor={panel === 'explorer' || panel === 'CH2019' || panel === 'QrX16' ? panel : null}
           comparisonTrack={comparisonTrack}

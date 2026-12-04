@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact'
-import { Map as LeafletMap, Marker, latLng } from 'leaflet'
+import { Map as LeafletMap, Marker, Polyline, latLng } from 'leaflet'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { IncidentView, MissionView } from '../api'
 import { mockFetch } from '../test/fetch'
@@ -448,14 +448,16 @@ it('moves the explorer directly to the replay position when reduced motion is en
   expect(actors[0].getLatLng().equals(latLng(expected))).toBe(true)
 })
 
-it('keeps the explorer position when changing destination during a paused walk', () => {
+it('keeps the explorer position and walked trail when changing destination during a paused walk', () => {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' }))
   const views = vi.spyOn(LeafletMap.prototype, 'setView')
   render(<Cockpit />)
   const map = views.mock.contexts[0] as LeafletMap
   const markers: Marker[] = []
+  const walked: Polyline[] = []
   map.eachLayer((layer) => {
     if (layer instanceof Marker && layer.options.title === 'Explorer') markers.push(layer)
+    if (layer instanceof Polyline && layer.options.className === 'namib-traveled-line') walked.push(layer)
   })
   const [explorer] = markers
   prepare()
@@ -463,13 +465,17 @@ it('keeps the explorer position when changing destination during a paused walk',
   act(() => { vi.advanceTimersByTime(timing.tick * 10) })
   click('Pause mission')
   const position = explorer.getLatLng()
+  const previousTrail = walked[0].getLatLngs()
   click('Changer de destination')
   act(() => { map.fire('click', { latlng: latLng(canyon) }) })
   expect(explorer.getLatLng().equals(position)).toBe(true)
+  expect(walked[0].getLatLngs()).toEqual([previousTrail])
   expect(screen.getByText('Nouvel itinéraire depuis votre position.')).toBeTruthy()
   click('Resume mission')
   act(() => { vi.advanceTimersByTime(timing.tick * 2) })
   expect(explorer.getLatLng().equals(position)).toBe(false)
+  const [updated] = walked[0].getLatLngs() as ReturnType<typeof latLng>[][]
+  expect(updated.slice(0, previousTrail.length)).toEqual(previousTrail)
 })
 
 it('scans the remaining route and shows mapped coverage without moving the explorer', () => {

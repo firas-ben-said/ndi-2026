@@ -73,7 +73,7 @@ export function MissionMap(props: MissionMapProps) {
   const [following, setFollowing] = useState<ActorId | null>(null)
   const [followSelection, setFollowSelection] = useState<ActorId>('explorer')
   const trackedActor = props.canFollow && !props.picker ? following : null
-  const trailActor = trackedActor ?? props.selectedActor ?? 'explorer'
+  const trailActor = trackedActor ?? props.selectedActor ?? followSelection
   const recordedTrail = props.actorTrails ? props.actorTrails[trailActor] ?? emptyTrail : undefined
   const [basemap, setBasemap] = useState<'satellite' | 'streets'>('satellite')
   const [expanded, setExpanded] = useState(false)
