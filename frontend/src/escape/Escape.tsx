@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'preact/compat'
 import { api, type EscapeRecord } from '../api'
 import { EscapeGame } from './EscapeGame'
 import './escape.css'
@@ -57,7 +58,7 @@ export function Escape() {
           ▶ Ouvrir la console de sécurité
         </button>
       </div>
-      {open && <EscapeGame onClose={closeConsole} onRecord={updateRecord} />}
+      {open && createPortal(<EscapeGame onClose={closeConsole} onRecord={updateRecord} />, document.body)}
     </section>
   )
 }
