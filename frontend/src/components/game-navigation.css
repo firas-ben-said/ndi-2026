@@ -1,0 +1,26 @@
+.game-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  background: #f7f2e8;
+  color: #233e31;
+  border-bottom: 1px solid #d8d4c5;
+  font: 700 13px/1.2 Manrope, system-ui, sans-serif;
+}
+.game-navigation a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: inherit;
+  padding: 0 clamp(6px, 2vw, 16px);
+  border-radius: 7px;
+  text-decoration: none;
+}
+.game-navigation a:hover, .game-navigation a[aria-current='page'] { background: #dce6d8; }
+.game-navigation a:focus-visible { outline: 2px solid #294b3a; outline-offset: 1px; }

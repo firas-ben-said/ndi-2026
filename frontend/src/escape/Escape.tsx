@@ -32,7 +32,6 @@ export function Escape() {
 
   return (
     <section className="esc-page">
-      <a className="action-link" href="#/">⟵ Retour au cockpit</a>
       <div className="esc-top">
         <h1>Cyber Escape</h1>
         <span className="esc-chip">{record ? `Record : ${record.score} pts · ${'★'.repeat(record.stars)}` : 'Record : —'}</span>
