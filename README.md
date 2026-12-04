@@ -29,6 +29,20 @@ make dev          # API :8080 (auto-reload) + Vite :5173 (proxy /api et /mcp)
 
 Doc interactive de l'API : http://localhost:8080/docs
 
+### Déployer (gratuit) : Render + Cloudflare Pages
+
+- **API sur Render** : *New → Blueprint* sur ce dépôt ; `render.yaml` construit le `Dockerfile`
+  racine (plan free, branche `develop`) et demande les secrets (`NAMIB_*`, `OPENWEATHER_API_KEY`).
+  `NAMIB_MCP_ALLOWED_ORIGINS` = l'URL Pages. Le service s'endort après 15 min sans visite
+  (~30 s de réveil, état en mémoire remis à zéro) : l'ouvrir une minute avant la démo.
+- **Front sur Pages** (projet `ndi-2026`, https://ndi-2026.pages.dev, envoi direct) : `make pages`
+  construit le front et le publie avec `functions/`. Variables du projet (tableau de bord Pages) :
+  `BACKEND` = URL Render (ex. `https://ndi-2026.onrender.com`), et `VITE_GOOGLE_MAPS_API_KEY`
+  dans `frontend/.env.local` au moment du build si besoin. `functions/_middleware.ts` relaie `/api` et `/mcp` vers Render.
+- **Déploiement automatique** : à chaque push sur `develop` (merge de PR), une fois la CI verte, Render se redéploie
+  (`autoDeployTrigger: checksPass`) et le job `pages` de la CI publie le front
+  (secrets GitHub `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`). `make pages` reste possible à la main.
+
 ### Fonds de carte
 
 Le sélecteur de la carte propose le satellite local, les pistes, Google Satellite et **Relief 3D**. Pour activer les deux fonds Google dans l'application, définir `VITE_GOOGLE_MAPS_API_KEY` dans `frontend/.env.local`, puis redémarrer Vite ou reconstruire le frontend. Utiliser une clé Maps JavaScript API autorisée pour l'origine réellement utilisée. Le lien **Earth ↗** ouvre Google Earth dans un nouvel onglet. Les fonds locaux restent utilisables lorsque Google est indisponible.
