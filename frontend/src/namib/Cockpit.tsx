@@ -339,6 +339,7 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
       </header>
       <main className={`namib-workspace${selectedRobot && sheetOpen ? ' is-robot-sheet' : ''}${panel === 'explorer' && demo?.health ? ' is-health-sheet' : ''}`} id="main">
         <MissionMap route={missionTrack} positions={positions} staleAgeSeconds={staleAgeSeconds} reported={reported} alternateVisible={panel === 'preview'}
+          actorTrails={demo?.trails && { explorer: demo.trails.wearable, CH2019: demo.trails.CH2019, QrX16: demo.trails.QrX16 }}
           elapsed={elapsed} playing={playing || anyRoverMoving} canFollow={view === 'field' && panel !== 'incident' && panel !== 'preview' && !arrived}
           selectedActor={panel === 'explorer' || panel === 'CH2019' || panel === 'QrX16' ? panel : null}
           comparisonTrack={comparisonTrack}

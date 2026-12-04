@@ -136,6 +136,13 @@ it('controls the camera and keeps overlays in sync across route and patrol chang
   expect(sdk.layers[2].setPath).toHaveBeenLastCalledWith(path.points.map(([lat, lng]) => ({ lat, lng })))
   expect(sdk.patrol.setRadius).toHaveBeenLastCalledWith(100)
   expect(sdk.patrol.setVisible).toHaveBeenLastCalledWith(true)
+  const recordedTrail = [[camp, observation.position], [positions.QrX16, canyon]]
+  rerender(<GoogleSatelliteMap {...scenario} recordedTrail={recordedTrail} ref={controls} />)
+  expect(sdk.layers[0].setPath).toHaveBeenLastCalledWith(recordedTrail[0].map(([lat, lng]) => ({ lat, lng })))
+  const recoveredTrail = sdk.layers.at(-1)
+  expect(recoveredTrail?.setPath).toHaveBeenLastCalledWith(recordedTrail[1].map(([lat, lng]) => ({ lat, lng })))
+  rerender(<GoogleSatelliteMap {...scenario} ref={controls} />)
+  expect(recoveredTrail?.setMap).toHaveBeenLastCalledWith(null)
   expect(sdk.pins.find(({ options }) => options.title === 'Destination')?.position).toEqual({ lat: canyon[0], lng: canyon[1] })
   const sighting = sdk.pins.find(({ options }) => options.title === 'Scout observation')
   expect(sighting?.position).toEqual({ lat: observation.position[0], lng: observation.position[1] })

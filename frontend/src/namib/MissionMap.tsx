@@ -39,6 +39,7 @@ export type MissionMapProps = {
   reported: boolean
   positions: Record<ActorId, Coordinate>
   staleAgeSeconds?: Partial<Record<ActorId, number>>
+  actorTrails?: Partial<Record<ActorId, Coordinate[][]>>
   destinationPin?: Coordinate
   picker: 'track' | 'free' | 'rover' | null
   roverTarget?: Coordinate
@@ -71,6 +72,8 @@ export function MissionMap(props: MissionMapProps) {
   const [following, setFollowing] = useState<ActorId | null>(null)
   const [followSelection, setFollowSelection] = useState<ActorId>('explorer')
   const trackedActor = props.canFollow && !props.picker ? following : null
+  const trailActor = trackedActor ?? props.selectedActor ?? 'explorer'
+  const recordedTrail = props.actorTrails ? props.actorTrails[trailActor] ?? [] : undefined
   const [basemap, setBasemap] = useState<'satellite' | 'streets'>('satellite')
   const [expanded, setExpanded] = useState(false)
   const [mapToolsOpen, setMapToolsOpen] = useState(false)
@@ -252,7 +255,7 @@ export function MissionMap(props: MissionMapProps) {
         const from = origins[id]
         if (from) markers.current[id]?.setLatLng(interpolate(from, props.positions[id], progress))
       }
-      if (trackedActor) {
+      if (trackedActor && instance) {
         const { x, y } = instance.getSize()
         const tracked = markers.current[trackedActor]?.getLatLng()
         if (tracked) instance.panInside(tracked, { padding: [Math.round(x * 0.24), Math.round(y * 0.25)], animate: false })
@@ -282,11 +285,11 @@ export function MissionMap(props: MissionMapProps) {
     const alternate = props.alternateVisible ? routeProgress('gravel-track', props.elapsed).remaining : props.comparisonTrack?.points ?? []
     paths.remainingCasing.setLatLngs(remaining)
     paths.remaining.setLatLngs(remaining)
-    paths.traveled.setLatLngs(traveled)
+    paths.traveled.setLatLngs(recordedTrail ?? traveled)
     paths.alternateCasing.setLatLngs(alternate)
     paths.alternate.setLatLngs(alternate)
     paths.scanned.setLatLngs(props.scoutTrail ?? [])
-  }, [props.route, props.elapsed, props.alternateVisible, props.comparisonTrack, props.scoutTrail])
+  }, [props.route, props.elapsed, props.alternateVisible, props.comparisonTrack, props.scoutTrail, recordedTrail])
 
   useEffect(() => {
     const instance = leaflet.current
@@ -376,9 +379,9 @@ export function MissionMap(props: MissionMapProps) {
     <div id="namib-expedition-map" className={`namib-map-shell${expanded ? ' is-expanded' : ''}${props.picker ? ' is-picking' : ''}${remoteVisible ? ' is-google' : ''}`}>
       <div ref={container} className="namib-map" role="region" aria-hidden={remoteVisible} aria-label="Interactive expedition map" />
       {googleMode === 'satellite' && googleKey && <GoogleSatelliteMap {...props} apiKey={googleKey} ref={googleControls}
-        following={trackedActor} onManualCamera={pauseFollow} onReady={() => setGoogleReady(true)} onUnavailable={googleUnavailable} />}
+        following={trackedActor} recordedTrail={recordedTrail} onManualCamera={pauseFollow} onReady={() => setGoogleReady(true)} onUnavailable={googleUnavailable} />}
       {googleMode === 'relief' && googleKey && <GoogleReliefMap {...props} apiKey={googleKey} ref={reliefControls} suspended={reliefPicking}
-        following={trackedActor} onManualCamera={pauseFollow} onReady={() => setGoogleReady(true)} onUnavailable={googleUnavailable} />}
+        following={trackedActor} recordedTrail={recordedTrail} onManualCamera={pauseFollow} onReady={() => setGoogleReady(true)} onUnavailable={googleUnavailable} />}
       {googleMode && !googleReady && !reliefPicking && <p className="namib-pick-hint" role="status">
         {googleMode === 'relief' ? 'Chargement du relief 3D…' : 'Loading Google satellite…'}
       </p>}
@@ -460,7 +463,9 @@ export function MissionMap(props: MissionMapProps) {
       )}
       <div className="namib-map-legend" aria-label="Route legend">
         {props.scoutTrail && props.scoutTrail.length > 1 && <span><i className="namib-line-sample is-scanned" />Scanné par CH2019</span>}
-        {props.elapsed > 0 && <span><i className="namib-line-sample is-traveled" />Traveled</span>}
+        {(recordedTrail ? recordedTrail.some((segment) => segment.length > 1) : props.elapsed > 0) && <span>
+          <i className="namib-line-sample is-traveled" />{recordedTrail ? `Trace · ${trailActor === 'explorer' ? 'Explorateur' : actorNames[trailActor]}` : 'Traveled'}
+        </span>}
         {props.elapsed < timing.arrival && <span><i className="namib-line-sample" />Remaining</span>}
         {(props.alternateVisible || props.comparisonTrack) && <span><i className={`namib-line-sample ${googleMode === 'relief' && remoteVisible ? 'is-relief-alternate' : 'is-dashed'}`} />Alternate</span>}
       </div>

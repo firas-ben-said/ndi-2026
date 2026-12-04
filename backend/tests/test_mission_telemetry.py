@@ -36,6 +36,7 @@ def test_start_replay_and_share_events(client, app, clock):
     assert view["health"]["zones"]["corps"] == "warning"
     assert lost["source"] == "QrX16"
     assert view["devices"]["QrX16"]["stale"]
+    assert view["trails"]["QrX16"][0][-1] == lost["position"]
     assert not view["devices"]["CH2019"]["stale"]
     assert client.get("/api/bodyhealth/sos").json() == []
 
@@ -45,11 +46,17 @@ def test_start_replay_and_share_events(client, app, clock):
     assert final["status"] == "complete"
     assert kinds(final)[:2] == ["hydration_recovered", "link_restored"]
     assert final["devices"]["wearable"]["reading"]["position"] == final["track"][-1]
+    before_gap, after_gap = final["trails"]["QrX16"]
+    assert before_gap[-1] == lost["position"]
+    assert after_gap[0] == final["events"][1]["position"]
+    assert final["trails"]["wearable"][0][-1] == final["track"][-1]
 
     assert client.delete("/api/mission").status_code == 200
     assert client.get("/api/mission").json() is None
     assert client.post(f"/api/mission/events/{hydration['id']}/ack").status_code == 404
-    assert client.post("/api/mission/start").json()["run_id"] != start["run_id"]
+    restarted = client.post("/api/mission/start").json()
+    assert restarted["run_id"] != start["run_id"]
+    assert all(len(segment) == 1 for segments in restarted["trails"].values() for segment in segments)
 
 
 def test_pause_and_resume_preserve_the_run(client, app, clock):
@@ -100,6 +107,10 @@ def test_invalid_and_out_of_order_robot_packets(clock):
         assert run.devices["CH2019"] == previous
     run.ingest(packet(), at)
     assert run.devices["CH2019"].reading.reading.battery_pct == 42
+    assert run.view().trails["CH2019"][0].count((0, 0)) == 1
+    first_trail = run.view().trails
+    run.ingest(packet(position=(1, 1)), at)
+    assert run.view().trails == first_trail
 
 
 def test_concurrent_tick_and_ack_are_idempotent(client, app, clock):

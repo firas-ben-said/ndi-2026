@@ -190,6 +190,7 @@ export type MissionView = {
   elapsed_seconds: number
   duration_seconds: number
   track: MissionPosition[]
+  trails?: Partial<Record<MissionSource, MissionPosition[][]>>
   devices: {
     CH2019?: MissionDevice<MissionRobotReading>
     QrX16?: MissionDevice<MissionRobotReading>

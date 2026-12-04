@@ -14,6 +14,7 @@ type Props = MissionMapProps & {
   apiKey: string
   suspended?: boolean
   following?: ActorId | null
+  recordedTrail?: Coordinate[][]
   onManualCamera?: () => void
   onReady: () => void
   onUnavailable: () => void
@@ -21,7 +22,8 @@ type Props = MissionMapProps & {
 
 type Scene = {
   map: google.maps.maps3d.Map3DElement
-  traveled: google.maps.maps3d.Polyline3DElement
+  traveled: google.maps.maps3d.Polyline3DElement[]
+  makeTravelLine: () => google.maps.maps3d.Polyline3DElement
   remaining: google.maps.maps3d.Polyline3DElement
   alternate: google.maps.maps3d.Polyline3DElement
   scanned: google.maps.maps3d.Polyline3DElement
@@ -122,7 +124,8 @@ export const GoogleReliefMap = forwardRef<GoogleReliefControls, Props>(function 
         return pin
       }
       const pins = new Map(actors.map((id) => [id, marker(actorNames[id], actorPins[id], () => latest.current.onActor(id))]))
-      const traveled = line('#5baa83')
+      const makeTravelLine = () => line('#5baa83')
+      const traveled = [makeTravelLine()]
       const remaining = line('#4687ff')
       const alternate = line('#ffce85')
       const scanned = line('#56e0b1')
@@ -130,7 +133,7 @@ export const GoogleReliefMap = forwardRef<GoogleReliefControls, Props>(function 
       const hazards = scoutHazards.map(({ title }) => marker(title, { text: '!', color: '#995100' }, () => latest.current.onHazards?.()))
       const destination = new Marker3DElement({ label: 'Destination' })
       const roverTarget = new Marker3DElement({ label: 'Objectif robot' })
-      scene.current = { map, traveled, remaining, alternate, scanned, pins, sighting, hazards, destination, roverTarget }
+      scene.current = { map, traveled, makeTravelLine, remaining, alternate, scanned, pins, sighting, hazards, destination, roverTarget }
       container.append(map)
     }).catch(unavailable)
 
@@ -162,7 +165,13 @@ export const GoogleReliefMap = forwardRef<GoogleReliefControls, Props>(function 
       pin.position = latLng(position)
       if (!pin.isConnected) active.map.append(pin)
     }
-    updateLine(active.traveled, traveled)
+    const segments = props.recordedTrail ?? [traveled]
+    segments.forEach((segment, index) => {
+      const line = active.traveled[index] ?? active.makeTravelLine()
+      active.traveled[index] = line
+      updateLine(line, segment)
+    })
+    for (const line of active.traveled.splice(segments.length)) line.remove()
     updateLine(active.remaining, remaining)
     const comparison = props.alternateVisible ? routes['gravel-track'].points : props.comparisonTrack?.points
     updateLine(active.alternate, comparison ?? [])

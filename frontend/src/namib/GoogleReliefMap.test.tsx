@@ -117,6 +117,11 @@ it('reveals a ready 3D scene, updates the shared positions and handles runtime e
   fireEvent(pins[4], new Event('gmp-click'))
   expect(onHazards).toHaveBeenCalledOnce()
   const customRoute = makeTrack([camp, canyon])
+  const recordedTrail = [[camp, observation.position], [positions.QrX16, canyon]]
+  rerender(<GoogleReliefMap {...props} ref={camera} route={customRoute} recordedTrail={recordedTrail} />)
+  const rendered = [...scene.querySelectorAll<ReliefLine>('test-relief-line')].map((line) => line.path)
+  for (const segment of recordedTrail) expect(rendered).toContainEqual(segment.map(([lat, lng]) => ({ lat, lng })))
+  expect(rendered).not.toContainEqual(recordedTrail.flat().map(([lat, lng]) => ({ lat, lng })))
   rerender(<GoogleReliefMap {...props} ref={camera} route={customRoute} alternateVisible roverTarget={canyon} />)
   expect(scene.querySelectorAll('test-relief-line')).toHaveLength(2)
   expect([...scene.querySelectorAll<ReliefLine>('test-relief-line')].some((line) =>

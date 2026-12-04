@@ -37,6 +37,7 @@ SESRIEM_TRACK: tuple[Position, ...] = (
 )
 DURATION = 32
 STALE_AFTER = 4
+TRAIL_LIMIT = 120
 OBSERVATION_SECOND = 5
 OBSERVATION_POSITION = SESRIEM_TRACK[4]
 TRACK_LONGITUDE_SCALE = cos(radians(sum(point[0] for point in SESRIEM_TRACK) / len(SESRIEM_TRACK)))
@@ -127,6 +128,7 @@ class MissionView(Reading):
     duration_seconds: int = DURATION
     track: tuple[Position, ...] = SESRIEM_TRACK
     devices: dict[Source, Device]
+    trails: dict[Source, tuple[tuple[Position, ...], ...]]
     events: tuple[Event, ...]
     health: MissionHealth | None
 
@@ -152,6 +154,7 @@ class MissionRun:
         self.paused_at: datetime | None = None
         self.paused_for = timedelta()
         self.devices: dict[Source, Device] = {}
+        self.trails: dict[Source, deque[tuple[Position, bool]]] = {}
         self.events: deque[Event] = deque(maxlen=64)
         self.observations: dict[str, datetime] = {}
         self.receipt_sequences: set[int] = set()
@@ -212,6 +215,10 @@ class MissionRun:
         ):
             return
         self.devices[packet.source] = Device(reading=packet, received_at=received_at, age_seconds=0, stale=False)
+        trail = self.trails.setdefault(packet.source, deque(maxlen=TRAIL_LIMIT))
+        gap = previous is not None and (previous.stale or packet.sequence - previous.reading.sequence > STALE_AFTER)
+        if not trail or trail[-1][0] != packet.position or gap:
+            trail.append((packet.position, gap))
         if previous and previous.stale:
             self.event("link_restored", packet, received_at)
         if isinstance(packet, WearablePacket):
@@ -295,12 +302,21 @@ class MissionRun:
 
     def view(self) -> MissionView:
         status = "complete" if self.elapsed == DURATION else "paused" if self.paused_at is not None else "running"
+        trails: dict[Source, tuple[tuple[Position, ...], ...]] = {}
+        for source, history in self.trails.items():
+            segments: list[list[Position]] = []
+            for position, gap in history:
+                if not segments or gap:
+                    segments.append([])
+                segments[-1].append(position)
+            trails[source] = tuple(tuple(segment) for segment in segments)
         return MissionView(
             run_id=self.id,
             scenario=self.scenario,
             status=status,
             elapsed_seconds=self.elapsed,
             devices=self.devices.copy(),
+            trails=trails,
             events=tuple(reversed(self.events)),
             health=self.health,
         )
