@@ -90,4 +90,10 @@ describe('<Vigilance />', () => {
     render(<Vigilance />)
     expect((await screen.findByRole('alert')).textContent).toBe('HTTP 503')
   })
+
+  it('labels the region', async () => {
+    serveApi()
+    render(<Vigilance />)
+    expect(await screen.findByRole('region', { name: 'Vigilance' })).toBeTruthy()
+  })
 })

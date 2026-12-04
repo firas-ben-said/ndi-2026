@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { BodyHealth, TelemetryIn } from '../api'
 import { Icon } from './Icon'
 
@@ -19,6 +19,15 @@ export function CustomInputModal({ data, busy, onApply, onClose }: Props) {
   const [hydr, setHydr] = useState(String(val('hydration') ?? 75))
   const [score, setScore] = useState(String(data.activity_score ?? 60))
   const [activity, setActivity] = useState<'marche' | 'repos'>(data.activity === 'marche' ? 'marche' : 'repos')
+
+  // Keyboard: Escape closes the modal (mouse users can click the backdrop or the close button).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   function submit() {
     onApply({

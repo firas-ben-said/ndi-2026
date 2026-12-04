@@ -128,4 +128,18 @@ describe('<Logs />', () => {
       expect(fails).toEqual(['/api/debug/fail?kind=error', '/api/debug/fail?kind=db', '/api/debug/fail?kind=panic'])
     })
   })
+
+  it('expands a row with the keyboard (Enter/Space) for accessibility', async () => {
+    serve()
+    render(<Logs />)
+    const row = (await screen.findByText('connexion perdue')).closest('tr')
+    expect(row?.getAttribute('tabindex')).toBe('0')
+    expect(row?.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.keyDown(row!, { key: 'Enter' })
+    expect(await screen.findByText(/vérifier la base/)).toBeTruthy() // expanded <pre> attributes
+    expect(row?.getAttribute('aria-expanded')).toBe('true')
+    expect(document.getElementById('logs-details-1')).toBeTruthy()
+    fireEvent.keyDown(row!, { key: ' ' }) // Space collapses again
+    await waitFor(() => expect(row?.getAttribute('aria-expanded')).toBe('false'))
+  })
 })

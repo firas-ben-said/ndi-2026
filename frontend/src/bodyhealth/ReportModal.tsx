@@ -1,5 +1,5 @@
 import type { AnatomySex } from 'open-anatomy-3d'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ManualReportIn } from '../api'
 import { searchCatalog, structureLabel } from '../components/anatomy/anatomyCatalog'
 import { Icon } from './Icon'
@@ -41,6 +41,15 @@ export function ReportModal({ initialStructure, sex, busy, onSubmit, onClose }: 
   function toggleKey(key: string) {
     setSelected((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]))
   }
+
+  // Keyboard: Escape closes the modal (mouse users can click the backdrop or the close button).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   function handleSubmit() {
     if (!symptom.trim() || selected.length === 0) return
