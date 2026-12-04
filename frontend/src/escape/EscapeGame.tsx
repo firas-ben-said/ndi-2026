@@ -388,6 +388,8 @@ export function EscapeGame({ onClose, onRecord }: Props) {
           <label htmlFor="esc-cmd">ingé@qrx16:~$</label>
           <input
             id="esc-cmd"
+            aria-label="Commande de la simulation"
+            placeholder="Saisir une commande"
             ref={cmd}
             value={input}
             disabled={!playing}
