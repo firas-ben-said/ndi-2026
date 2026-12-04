@@ -19,7 +19,7 @@ export function HQ() {
       {(replay || missionError) && <AlertBanner />}
       <header className="hq-heading">
         <h1>QG Star Command</h1>
-        <p className={`hq-state status-${s.status}`}>{STATUS[s.status]} · Simulation</p>
+        <p className={`hq-state status-${s.status}`}><span>{STATUS[s.status]}</span> · Simulation</p>
       </header>
       <dl className="facts hq-readings">
         <dt>Position</dt>
