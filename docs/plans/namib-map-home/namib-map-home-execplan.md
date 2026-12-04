@@ -54,3 +54,7 @@ The current unit extends the read-only cockpit audit to the same CH2019/QrX16 pa
 - Deferred validation: live robot and camera footage. Browser verification uses lab packets in a disposable local instance. Release smoke is required only when staged.
 
 Data Detective now reads the gateway snapshot with the same 10-second freshness threshold used on the map. Its external results show battery, signal and sequence evidence, and label configured robots that have never sent a packet. A mobile browser test in an isolated instance showed fresh CH2019 and stale QrX16, then opened the Star Command journal. Backend and frontend suites for the changed surfaces passed, along with lint and the production build. The public preview on port 5187 uses its usual unconfigured gateway. The camera classifier, live hardware validation and production promotion remain separate work.
+
+### PR #52 fleet telemetry follow-up
+
+The fleet cards and robot detail use the same battery reading and the same stale status as the map. The replay retains its own readings, and the simulator still supplies defaults when no external packet is present. A cockpit regression test checks QrX16 at 42% battery with a fresh packet, then advances the polling clock to verify that the fleet card and detail both reflect the stale connection. All 24 cockpit tests, lint and the production build passed.

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact'
 import { Map as LeafletMap, Marker, Polyline, latLng } from 'leaflet'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { IncidentView, MissionView } from '../api'
+import type { IncidentView, MissionView, RobotReceipt, RobotTelemetry } from '../api'
 import { mockFetch } from '../test/fetch'
 import { bodyHealth, hydrationWarning } from '../test/fixtures'
 import { Cockpit } from './Cockpit'
@@ -96,6 +96,40 @@ it('requires confirmation for a simulated SOS and keeps the alert available afte
   expect(screen.getByRole('status').textContent).toMatch(/enregistré par Star Command/)
   click('Acquitter et revenir à la carte')
   expect(acknowledge).toHaveBeenCalledOnce()
+})
+
+it('shows the connected robot battery and stale status consistently in the fleet and detail', async () => {
+  const receipt: RobotReceipt = {
+    robot: 'QrX16',
+    received_at: '2026-12-04T05:00:00Z',
+    packet: {
+      sequence: 7,
+      observed_at: '2026-12-04T05:00:00Z',
+      position: canyon,
+      reading: { battery_pct: 42, signal_dbm: -63, water_l: null },
+      observation: null,
+      environment: null,
+    },
+  }
+  const feed: RobotTelemetry = {
+    devices: { QrX16: receipt },
+    history: [receipt],
+    observations: [],
+    server_time: '2026-12-04T05:00:10Z',
+    freshness_seconds: 10,
+  }
+  mockFetch((url) => ({ body: url === '/api/robots/telemetry' ? feed : null }))
+
+  render(<Cockpit />)
+  await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+  click('QrX16, Support rover, 42 percent battery')
+  expect(screen.getByText('Télémétrie du robot · Liaison active')).toBeTruthy()
+  expect(screen.getAllByText('42%')).toHaveLength(2)
+
+  feed.server_time = '2026-12-04T05:00:11Z'
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+  expect(screen.getByRole('button', { name: 'QrX16, Support rover, 42 percent battery · Liaison perdue' })).toBeTruthy()
+  expect(screen.getByText('Télémétrie du robot · Dernière position connue')).toBeTruthy()
 })
 
 it('joins a shared run, reads stale rover telemetry and acknowledges the wearable episode', async () => {

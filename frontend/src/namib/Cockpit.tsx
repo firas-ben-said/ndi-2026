@@ -120,7 +120,7 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
   const selectedRobot = robots.find((robot) => robot.id === panel)
   const selectedDevice = selectedRobot ? demo?.devices[selectedRobot.id] : undefined
   const attachedRobot = !demo && selectedRobot ? hardware?.devices?.[selectedRobot.id] : undefined
-  const robotReading = selectedDevice?.reading.reading ?? attachedRobot?.packet.reading
+  const selectedReading = selectedRobot ? readRobot(selectedRobot.id) : undefined
   const environment = attachedRobot?.packet.environment
   const fieldReadings = [
     { label: 'Air', value: environment?.air_temp_c, unit: '°C' },
@@ -136,6 +136,14 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
   const hazardKey = newReceipt ? receiptKey : newestScout?.id
   const hazardTitle = newReceipt && remoteObservation ? hazardLabels[remoteObservation.kind] : newestScout?.title
   const hazardNotice = hazardKey && hazardTitle && !dismissedHazards.includes(hazardKey)
+  function readRobot(id: RoverId) {
+    return demo ? demo.devices[id]?.reading.reading : hardware?.devices?.[id]?.packet.reading
+  }
+
+  function batteryFor(robot: typeof robots[number]) {
+    return readRobot(robot.id)?.battery_pct ?? robot.battery - (started ? 1 : 0)
+  }
+
   const staleAgeSeconds: Partial<Record<ActorId, number>> = {}
   if (demo?.devices.wearable?.stale) staleAgeSeconds.explorer = demo.devices.wearable.age_seconds
   const activeOrder = selectedRobot ? orders[selectedRobot.id] : undefined
@@ -507,14 +515,14 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
 
         <div className="namib-fleet" aria-label="Robot fleet">
           {robots.map((robot) => {
-            const device = demo?.devices[robot.id]
-            const battery = device?.reading.reading.battery_pct ?? robot.battery - (started ? 1 : 0)
+            const battery = batteryFor(robot)
+            const stale = staleAgeSeconds[robot.id] !== undefined
             return (
             <button key={robot.id} type="button" onClick={() => openFieldDetails(robot.id)} aria-pressed={panel === robot.id}
-              aria-label={`${robot.id}, ${robot.name}, ${battery} percent battery`}>
+              aria-label={`${robot.id}, ${robot.name}, ${battery} percent battery${stale ? ' · Liaison perdue' : ''}`}>
               <span className={`namib-fleet-art namib-actor--${robot.id}`} aria-hidden="true" />
               <span className="namib-fleet-id"><strong>{robot.id}</strong><small>{robot.name}</small></span>
-              <span className="namib-fleet-battery"><Icon name="battery" size={17} /> {battery}%{device?.stale && ' · Liaison perdue'}</span>
+              <span className="namib-fleet-battery"><Icon name="battery" size={17} /> {battery}%{stale && ' · Liaison perdue'}</span>
             </button>
           )})}
         </div>
@@ -806,14 +814,14 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
               <h1>{selectedRobot.id}</h1>
               <p className="namib-location">{selectedRobot.name}</p>
               <div className="namib-telemetry">
-                <div><span><Icon name="battery" size={17} /> Battery</span><strong>{robotReading?.battery_pct ?? selectedRobot.battery - (started ? 1 : 0)}%</strong></div>
-                <div><span><Icon name="radio" size={17} /> Signal</span><strong>{robotReading?.signal_dbm ?? (selectedRobot.id === 'CH2019' ? '−71' : '−68')} dBm</strong></div>
+                <div><span><Icon name="battery" size={17} /> Battery</span><strong>{batteryFor(selectedRobot)}%</strong></div>
+                <div><span><Icon name="radio" size={17} /> Signal</span><strong>{selectedReading?.signal_dbm ?? (selectedRobot.id === 'CH2019' ? '−71' : '−68')} dBm</strong></div>
                 <div><span><Icon name="pin" size={17} /> Position</span><strong>{positions[selectedRobot.id].map((value) => value.toFixed(4)).join(', ')}</strong></div>
                 {fieldReadings.map(({ label, value, unit }) => value != null && (
                   <div key={label}><span>{label}</span><strong>{value} {unit}</strong></div>
                 ))}
-                {robotReading?.water_l != null &&
-                  <div><span>Réserve d’eau</span><strong>{robotReading.water_l} L</strong></div>}
+                {selectedReading?.water_l != null &&
+                  <div><span>Réserve d’eau</span><strong>{selectedReading.water_l} L</strong></div>}
               </div>
               {selectedDevice && <p className="namib-location" lang="fr">
                 Dernière télémétrie il y a {selectedDevice.age_seconds} s
