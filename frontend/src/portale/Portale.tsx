@@ -8,7 +8,7 @@ import './global.css'
 export function Portale() {
   const [reduced] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
   return (
-    <div className="portale">
+    <div className="portale" lang="en">
       <Page reduced={reduced} />
       <Cursor />
     </div>

@@ -117,7 +117,7 @@ describe('<Portale />', () => {
     await introDone()
     expect(screen.getByRole('progressbar').textContent).toBe('100%')
     expect(document.querySelector('[data-layer="media"] > div:first-child img')!.getAttribute('src')).toBe('blob:desert')
-    expect(screen.getByRole('heading', { level: 1, name: 'Seul dans le Namib Jamais seul' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Alone in the Namib Never alone' })).toBeTruthy()
     expect(document.querySelectorAll('[data-intro="headline"] [data-word]')).toHaveLength(6)
     await waitFor(() => expect(document.querySelector<HTMLElement>('[data-layer="media"] > div:last-child')!.style.transform).toMatch(/^matrix3d/))
   })
@@ -134,7 +134,7 @@ describe('<Portale />', () => {
     await scrub(0.9)
     expect(ready().style.opacity).toBe('1')
     expect(ready().style.visibility).toBe('visible')
-    expect(screen.getByRole('heading', { level: 2, name: 'Tout est prêt avant de partir' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Everything is ready before you leave' })).toBeTruthy()
 
     fireEvent.pointerMove(window, { clientX: 10, clientY: 10 }) // the card tilts towards the pointer
     await scrub(0.6)
@@ -143,7 +143,7 @@ describe('<Portale />', () => {
 
   it('sends both landing calls to action to the expedition map', () => {
     render(<Portale />)
-    const cockpit = screen.getAllByRole('link', { name: 'Entrer dans le cockpit' })
+    const cockpit = screen.getAllByRole('link', { name: 'Enter the cockpit' })
     expect(cockpit.map((link) => link.getAttribute('href'))).toEqual(['#/map', '#/map'])
   })
 
@@ -152,7 +152,7 @@ describe('<Portale />', () => {
     location.hash = ''
     render(<Portale />)
     await introDone()
-    const [cockpit] = screen.getAllByRole('link', { name: 'Entrer dans le cockpit' })
+    const [cockpit] = screen.getAllByRole('link', { name: 'Enter the cockpit' })
     expect(fireEvent.click(cockpit)).toBe(false) // the timeline navigates, not the browser
     expect(fireEvent.click(cockpit)).toBe(false) // a second click does not restart it
     await waitFor(() => expect(location.hash).toBe('#/map'))
@@ -166,7 +166,7 @@ describe('<Portale />', () => {
     location.hash = ''
     render(<Portale />)
     await introDone()
-    const [cockpit] = screen.getAllByRole('link', { name: 'Entrer dans le cockpit' })
+    const [cockpit] = screen.getAllByRole('link', { name: 'Enter the cockpit' })
     expect(fireEvent.click(cockpit, { ctrlKey: true })).toBe(true) // new tab: the browser handles it
     expect(fireEvent.click(cockpit)).toBe(false)
     await waitFor(() => expect(location.hash).toBe('#/map'))

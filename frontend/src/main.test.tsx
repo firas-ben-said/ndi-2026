@@ -29,7 +29,7 @@ it('boots Accueil in the real application root', async () => {
   try {
     await act(async () => { await import('./main') })
     const app = within(parent)
-    expect(await app.findByRole('heading', { level: 1, name: 'Seul dans le Namib Jamais seul' })).toBeTruthy()
+    expect(await app.findByRole('heading', { level: 1, name: 'Alone in the Namib Never alone' })).toBeTruthy()
     expect(app.getByRole('navigation', { name: 'Navigation principale' })).toBeTruthy()
   } finally {
     await act(async () => { mountedRoots.splice(0).forEach((root) => root.unmount()) })

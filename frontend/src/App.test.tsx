@@ -37,8 +37,8 @@ describe('<App />', () => {
   it('opens the Portale intro with a direct link to the cockpit', async () => {
     location.hash = '#/accueil'
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Seul dans le Namib Jamais seul' })).toBeTruthy()
-    expect(screen.getAllByRole('link', { name: /Entrer dans le cockpit/ })[0].getAttribute('href')).toBe('#/map')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Alone in the Namib Never alone' })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: /Enter the cockpit/ })[0].getAttribute('href')).toBe('#/map')
     await act(async () => {
       location.hash = '#/map'
       window.dispatchEvent(new HashChangeEvent('hashchange'))
@@ -64,7 +64,7 @@ describe('<App />', () => {
   it.each(['', '#/'])('opens Accueil by default for hash %s', async (hash) => {
     location.hash = hash
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Seul dans le Namib Jamais seul' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Alone in the Namib Never alone' })).toBeTruthy()
     expect(navigation().getByRole('link', { name: 'Accueil' }).getAttribute('aria-current')).toBe('page')
     expect(navigation().getByRole('link', { name: 'Carte' }).getAttribute('href')).toBe('#/map')
   })
@@ -138,7 +138,7 @@ describe('<App />', () => {
     ['#/escape', 'Cyber Escape Challenge'],
     ['#/ia', 'AI Link'],
     ['#/admin/logs', "Journal d'erreurs"],
-    ['#/accueil', 'Seul dans le Namib Jamais seul'],
+    ['#/accueil', 'Alone in the Namib Never alone'],
   ])('routes %s', async (hash, heading) => {
     location.hash = hash
     render(<App />)
@@ -170,7 +170,7 @@ describe('<App />', () => {
   it('falls back to Accueil for unknown routes and follows hash changes', async () => {
     location.hash = '#/nope'
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Seul dans le Namib Jamais seul' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Alone in the Namib Never alone' })).toBeTruthy()
     await act(async () => {
       location.hash = '#/checklist'
       window.dispatchEvent(new HashChangeEvent('hashchange'))
