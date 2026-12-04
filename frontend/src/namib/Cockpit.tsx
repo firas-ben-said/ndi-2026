@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, type IncidentView, type MissionEvent, type MissionView } from '../api'
 import { alarm } from '../components/alarm'
+import { Checklist } from '../pages/Checklist'
 import { usePoll } from '../usePoll'
 import { FieldGuide } from './FieldGuide'
 import type { GuideId } from './fieldGuideData'
@@ -8,6 +9,7 @@ import { Icon } from './Icon'
 import { MissionMap } from './MissionMap'
 import { MissionCriticalAlert } from './MissionCriticalAlert'
 import { MissionHealthPanel } from './MissionHealthPanel'
+import { FieldConditions } from './FieldConditions'
 import { actorPositions, destinations, makeTrack, observation, routeProgress, routes, timing, type ActorId, type Coordinate, type Destination, type RouteId } from './mission'
 import { missionEventTitle } from './missionEvents'
 import { planDestination } from './routePlanner'
@@ -26,7 +28,7 @@ const robots = [
   { id: 'QrX16', name: 'Support rover', battery: 86 },
 ] as const
 
-type Panel = 'mission' | 'incident' | 'preview' | 'hazards' | ActorId
+type Panel = 'mission' | 'incident' | 'preview' | 'hazards' | 'conditions' | 'checklist' | ActorId
 type RoverId = Exclude<ActorId, 'explorer'>
 type RoverDraft = { kind: 'waypoint'; target?: Coordinate } | { kind: 'patrol' }
 type Replay = {
@@ -334,7 +336,7 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
       <header className="namib-top">
         <div className="namib-identity">
           {backToCockpit ? (
-            <a href="#/" aria-label="Back to cockpit" title="Back to cockpit"><Icon name="mountain" size={25} /><strong>NAMIB</strong></a>
+            <a href="#/accueil" aria-label="Accueil NAMIB"><Icon name="mountain" size={25} /><strong>NAMIB</strong></a>
           ) : (
             <><span className="namib-mark"><Icon name="mountain" size={26} /></span><strong>NAMIB</strong></>
           )}
@@ -359,7 +361,8 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
           onActor={openFieldDetails} onObservation={() => openFieldDetails('incident')} onGuide={() => setGuide('index')} />
 
         <nav className="namib-mobile-deck" aria-label="Navigation de terrain" lang="fr">
-          <button type="button" aria-pressed={!sheetOpen} onClick={() => {
+          <button type="button" aria-pressed={!sheetOpen || panel === 'mission'} onClick={() => {
+            openPanel('mission')
             collapseSheet()
             showOnPhone('namib-expedition-map')
           }}><Icon name="map" size={17} /> Carte</button>
@@ -367,13 +370,18 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
             onClick={() => openFieldDetails('explorer')}><Icon name="heart" size={17} /> Santé</button>
           <button type="button" aria-pressed={sheetOpen && !!selectedRobot}
             onClick={() => openFieldDetails(selectedRobot?.id ?? 'CH2019')}><Icon name="radio" size={17} /> Robots</button>
-          <details>
+          <details onClick={(event) => {
+            if (event.target instanceof Element && event.target.closest('a, button')) event.currentTarget.open = false
+          }}>
             <summary>Plus</summary>
-            <button type="button" onClick={(event) => {
-              event.currentTarget.closest('details')?.removeAttribute('open')
-              setGuide('index')
-            }}>Guide de terrain</button>
-            <a href="#/hq">Star Command</a>
+            <div className="namib-field-tools">
+              <button type="button" onClick={() => openFieldDetails('conditions')}>Météo et GPS</button>
+              <button type="button" onClick={() => openFieldDetails('checklist')}>Check-list</button>
+              <button type="button" onClick={() => setGuide('index')}>Guide de terrain</button>
+              <a href="#/hq">Star Command</a>
+              <a href="#/escape">Cyber Escape</a>
+              <a href="#/ia">Assistant IA</a>
+            </div>
           </details>
         </nav>
 
@@ -416,6 +424,9 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
               <Icon name="close" size={18} />
             </button>
           )}
+
+          {panel === 'conditions' && <FieldConditions />}
+          {panel === 'checklist' && <Checklist />}
 
           {panel === 'mission' && (
             <>
@@ -707,7 +718,7 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
           )}
 
           {panel === 'explorer' && (demo?.health
-            ? <MissionHealthPanel health={demo.health} age={demo.devices.wearable?.age_seconds} />
+            ? <MissionHealthPanel health={demo.health} age={demo.devices.wearable?.age_seconds} history={demo.wearable_history} />
             : (
             <>
               <div className="namib-panel-heading"><span className="namib-panel-icon"><Icon name="locate" size={18} /></span><span>Field status</span></div>

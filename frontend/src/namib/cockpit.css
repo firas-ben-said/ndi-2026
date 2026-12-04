@@ -337,8 +337,36 @@
   .namib-panel--health { top: auto; right: auto; width: auto; }
 }
 
-.namib .namib-mobile-deck, .namib .namib-sheet-toggle { display: none; }
+.namib .namib-sheet-toggle { display: none; }
+.namib-mobile-deck button, .namib-mobile-deck summary, .namib-mobile-deck a {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 44px; padding: 4px 10px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--pine); font-weight: 750; font-size: 13px;
+  text-decoration: none; cursor: pointer;
+}
+.namib-mobile-deck button[aria-pressed='true'], .namib-mobile-deck button:hover,
+.namib-mobile-deck a:hover, .namib-mobile-deck summary:hover { background: var(--sage); }
+.namib-mobile-deck details { position: relative; }
+.namib-field-tools {
+  position: absolute; bottom: calc(100% + 6px); right: 0; min-width: 178px;
+  max-height: 62dvh; overflow: auto; padding: 5px; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 10px;
+}
+.namib-field-tools button, .namib-field-tools a { width: 100%; justify-content: flex-start; white-space: nowrap; }
+.namib-field-readings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.namib-field-readings dt { color: var(--muted); font-size: 12px; }
+.namib-field-readings dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.namib-field-detail { padding: 9px 0; border-block: 1px solid var(--line); }
+.namib-field-detail summary { min-height: 34px; cursor: pointer; font-weight: 750; }
+.namib-field-detail table { width: 100%; font-size: 12px; text-align: left; font-variant-numeric: tabular-nums; }
+.namib-field-detail td { padding-block: 4px; }
+.namib-device-gps { margin-top: 14px; }
+.namib-device-gps h2 { margin: 0 0 7px; font-size: 17px; font-weight: 800; }
 @media (min-width: 701px) {
+  .namib .namib-mobile-deck {
+    position: absolute; z-index: 650; bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 3px; background: var(--paper); border-radius: 11px; padding: 4px;
+  }
   .namib .is-health-sheet { background: var(--paper); }
   .namib .is-health-sheet > .namib-map-shell { right: calc(min(46%, 560px) + 32px); }
   .namib-panel--health { max-height: calc(100% - 105px); }
@@ -351,20 +379,7 @@
     padding: 5px 8px max(5px, env(safe-area-inset-bottom));
     background: var(--paper); border-top: 1px solid var(--line);
   }
-  .namib-mobile-deck button, .namib-mobile-deck summary, .namib-mobile-deck a {
-    display: flex; align-items: center; justify-content: center; gap: 5px;
-    min-height: 44px; padding: 4px 6px; border: 0; border-radius: 8px;
-    background: transparent; color: var(--pine); font-weight: 750; font-size: 13px;
-    text-decoration: none; cursor: pointer;
-  }
-  .namib-mobile-deck button[aria-pressed='true'] { background: var(--sage); }
-  .namib-mobile-deck details[open] {
-    position: absolute; right: 8px; bottom: 6px; padding: 4px 8px; min-width: 142px;
-    border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
-    box-shadow: 0 5px 18px #20342028;
-  }
-  .namib-mobile-deck details[open] summary { border-bottom: 1px solid var(--line); }
-  .namib-mobile-deck details button, .namib-mobile-deck details a { width: 100%; }
+  .namib-mobile-deck > button, .namib-mobile-deck summary { padding-inline: 5px; }
   .namib .namib-sheet-toggle {
     display: flex; min-height: 46px; justify-content: space-between; align-items: center;
     gap: 8px; width: 100%; padding: 7px 12px; border: 0; border-radius: 10px;

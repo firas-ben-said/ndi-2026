@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, type Equipment, type SortieCheck, type SortieIn, type Task } from '../api'
+import './checklist.css'
 
 const CATEGORY: Record<Task['category'], string> = {
   sante: 'Santé',
@@ -13,6 +14,7 @@ export function Checklist() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [equipment, setEquipment] = useState<Equipment[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     Promise.all([api.tasks(), api.equipment()])
@@ -21,6 +23,7 @@ export function Checklist() {
         setEquipment(e)
       })
       .catch((e: Error) => setError(e.message))
+      .finally(() => setLoading(false))
   }, [])
 
   async function complete(id: string) {
@@ -34,7 +37,7 @@ export function Checklist() {
 
   const due = tasks.filter((t) => t.due).length
   return (
-    <section>
+    <section className="field-checklist" lang="fr">
       <h1>Check-list</h1>
       {error && (
         <p role="alert" className="error">
@@ -42,12 +45,11 @@ export function Checklist() {
         </p>
       )}
 
-      <h2>
-        Protocoles du jour <span className="muted">({due} à faire)</span>
-      </h2>
-      <ul className="list">
+      <div className="checklist-heading"><h2>Protocoles du jour</h2>{!loading && !error && <span>{due} à faire</span>}</div>
+      {loading && <p role="status">Chargement des protocoles…</p>}
+      <ul className="checklist-tasks">
         {tasks.map((t) => (
-          <li key={t.id} className={`card task ${t.due ? '' : 'done'}`}>
+          <li key={t.id} className={`task ${t.due ? '' : 'done'}`}>
             <span>
               <small className="muted">{CATEGORY[t.category]}</small>
               <br />
@@ -73,22 +75,36 @@ function SortieForm({ equipment }: { equipment: Equipment[] }) {
   const [form, setForm] = useState<SortieIn>({ duration_h: 4, mode: 'pied', packed: [], water_l: 3 })
   const [result, setResult] = useState<SortieCheck | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const latest = useRef(0)
+  const [checking, setChecking] = useState(false)
 
-  const toggle = (id: string) =>
-    setForm((f) => ({ ...f, packed: f.packed.includes(id) ? f.packed.filter((p) => p !== id) : [...f.packed, id] }))
+  function change(patch: Partial<SortieIn>) {
+    latest.current += 1
+    setForm((current) => ({ ...current, ...patch }))
+    setResult(null)
+    setError(null)
+    setChecking(false)
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
+    const request = ++latest.current
+    setChecking(true)
     try {
-      setResult(await api.checkSortie(form))
-      setError(null)
+      const checked = await api.checkSortie(form)
+      if (request === latest.current) {
+        setResult(checked)
+        setError(null)
+      }
     } catch (err) {
-      setError((err as Error).message)
+      if (request === latest.current) setError((err as Error).message)
+    } finally {
+      if (request === latest.current) setChecking(false)
     }
   }
 
   return (
-    <form className="card form" onSubmit={onSubmit} aria-labelledby="sortie-title">
+    <form className="checklist-form form" onSubmit={onSubmit} aria-labelledby="sortie-title">
       <h2 id="sortie-title">Préparer une sortie</h2>
       <label>
         Durée (heures)
@@ -98,12 +114,12 @@ function SortieForm({ equipment }: { equipment: Equipment[] }) {
           max={96}
           step={0.5}
           value={form.duration_h}
-          onChange={(e) => setForm({ ...form, duration_h: Number(e.target.value) })}
+          onChange={(e) => change({ duration_h: Number(e.target.value) })}
         />
       </label>
       <label>
         Mode
-        <select value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value as SortieIn['mode'] })}>
+        <select value={form.mode} onChange={(e) => change({ mode: e.target.value as SortieIn['mode'] })}>
           <option value="pied">À pied</option>
           <option value="robot">Avec QrX16</option>
         </select>
@@ -115,24 +131,26 @@ function SortieForm({ equipment }: { equipment: Equipment[] }) {
           min={0}
           step={0.5}
           value={form.water_l}
-          onChange={(e) => setForm({ ...form, water_l: Number(e.target.value) })}
+          onChange={(e) => change({ water_l: Number(e.target.value) })}
         />
       </label>
       <fieldset>
         <legend>Dans le sac</legend>
         {equipment.map((item) => (
           <label key={item.id} className="inline">
-            <input type="checkbox" checked={form.packed.includes(item.id)} onChange={() => toggle(item.id)} />
+            <input type="checkbox" checked={form.packed.includes(item.id)} onChange={() => change({
+              packed: form.packed.includes(item.id) ? form.packed.filter((id) => id !== item.id) : [...form.packed, item.id],
+            })} />
             {item.name}
             {item.battery_pct !== null && <small className="muted"> ({item.battery_pct} %)</small>}
           </label>
         ))}
       </fieldset>
-      <button type="submit">Vérifier</button>
+      <button type="submit" disabled={checking}>{checking ? 'Vérification…' : 'Vérifier'}</button>
 
       {error && <p className="error">{error}</p>}
       {result && (
-        <div className={`card verdict ${result.ready ? 'ok' : 'danger'}`} aria-live="polite">
+        <div className={`checklist-result ${result.ready ? 'ok' : 'danger'}`} aria-live="polite">
           <p className="big">{result.ready ? 'Prêt à partir' : 'Pas prêt'}</p>
           <p>
             Eau : {result.water_packed_l} / {result.water_needed_l} L · Charge : {result.total_weight_kg} /{' '}

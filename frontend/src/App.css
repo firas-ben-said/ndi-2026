@@ -13,13 +13,15 @@
 .topbar a { color: var(--fg); text-decoration: none; padding: .5rem .9rem; border-radius: 999px; min-height: 44px; display: inline-flex; align-items: center; font-weight: 400; font-size: .85rem; letter-spacing: -0.01em; transition: background .3s var(--ease), color .3s var(--ease); }
 .topbar a:hover { background: rgba(153, 182, 210, .22); }
 .topbar a[aria-current='page'] { background: var(--ink); color: var(--white); }
+.topbar-tools { position: relative; }
+.topbar-tools summary { display: grid; place-items: center; min-height: 44px; padding: 0 .8rem; cursor: pointer; color: var(--fg); font-size: .85rem; }
+.topbar-tools > div { position: absolute; top: 100%; right: 0; display: grid; min-width: 145px; padding: .25rem; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; }
 .topbar .brand { font-weight: 500; letter-spacing: -0.02em; font-size: 1.05rem; }
 .brand-dot { width: .7rem; height: .7rem; border-radius: 999px; margin-right: .5rem; background: radial-gradient(circle at 35% 35%, #fff, var(--steel)); box-shadow: 0 0 14px var(--steel); }
 
 main { max-width: 960px; margin: 0 auto; padding: 1.25rem 1rem; }
 h1 { font-size: clamp(2.2rem, 7vw, 3.6rem); font-weight: 400; line-height: .98; letter-spacing: -0.045em; margin: .5em 0 .5em; }
 h2 { font-weight: 500; letter-spacing: -0.025em; }
-.foot { text-align: center; padding: 2rem; color: var(--muted); font-size: .9rem; }
 
 .action-link { color: var(--accent); display: inline-flex; align-items: center; min-height: 44px; }
 

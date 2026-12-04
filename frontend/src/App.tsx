@@ -9,7 +9,6 @@ import { Cockpit } from './pages/Cockpit'
 import { HQ } from './pages/HQ'
 import { Logs } from './pages/Logs'
 import { Incident } from './pages/Incident'
-import { Vigilance } from './pages/Vigilance'
 
 const MapCockpit = lazy(() => import('./namib/Cockpit').then(({ Cockpit }) => ({ default: Cockpit })))
 const Portale = lazy(() => import('./portale/Portale').then(({ Portale }) => ({ default: Portale })))
@@ -22,7 +21,6 @@ const ROUTES = {
   home: { label: 'Cockpit', page: Cockpit },
   map: { label: 'Carte', page: MapCockpit },
   checklist: { label: 'Check-list', page: Checklist },
-  vigilance: { label: 'Vigilance', page: Vigilance },
   bodyhealth: { label: 'bodyHealth', page: BodyHealth },
   hq: { label: 'QG', page: HQ },
   escape: { label: 'Escape', page: Escape },
@@ -38,6 +36,7 @@ function useRoute(): RouteState {
   const read = (): RouteState => {
     const r = location.hash.replace(/^#\/?/, '')
     if (r === 'map/sante') return { route: 'map', healthView: true }
+    if (!r || r === 'vigilance') return { route: 'map' }
     const segments = r.split('/')
     if (segments[0] === 'incidents') {
       const rawId = segments.length === 1 ? '' : segments[1]
@@ -61,7 +60,7 @@ function useRoute(): RouteState {
     const on = (event: HashChangeEvent) => {
       const next = read()
       setRoute(next)
-      const previousMap = /#\/?map(?:\/sante)?$/.test(event.oldURL)
+      const previousMap = /#\/?(?:map(?:\/sante)?)?$/.test(event.oldURL)
       if (!previousMap || next.route !== 'map') document.documentElement.scrollTop = 0
     }
     window.addEventListener('hashchange', on)
@@ -74,6 +73,26 @@ function useRoute(): RouteState {
 function PortalOut() {
   const [on] = useState(takeHandoff)
   return on ? <div className="portal-out" aria-hidden="true" /> : null
+}
+
+function PageNavigation({ active }: { active: Route }) {
+  return (
+    <header className="topbar enter-bar">
+      <a className="brand" href="#/accueil"><span className="brand-dot" aria-hidden="true" />Namib</a>
+      <nav aria-label="Navigation principale">
+        <a href="#/map">Carte</a>
+        <a href="#/hq" aria-current={active === 'hq' ? 'page' : undefined}>QG</a>
+        <details className="topbar-tools" key={active}>
+          <summary>Plus</summary>
+          <div>
+            {(['checklist', 'escape', 'ia', 'home', 'bodyhealth', 'admin/logs'] as const).map((name) => (
+              <a key={name} href={`#/${name}`} aria-current={active === name ? 'page' : undefined}>{ROUTES[name].label}</a>
+            ))}
+          </div>
+        </details>
+      </nav>
+    </header>
+  )
 }
 
 export default function App() {
@@ -113,19 +132,7 @@ export default function App() {
       <>
         <a className="skip" href="#main">Aller au contenu</a>
         <PortalOut />
-        <header className="topbar enter-bar">
-          <a className="brand" href="#/accueil">
-            <span className="brand-dot" aria-hidden="true" />
-            Namib
-          </a>
-          <nav aria-label="Navigation principale">
-            {(Object.keys(ROUTES) as Route[]).map((name) => (
-              <a key={name} href={name === 'home' ? '#/' : `#/${name}`} aria-current={name === 'incidents' ? 'page' : undefined}>
-                {ROUTES[name].label}
-              </a>
-            ))}
-          </nav>
-        </header>
+        <PageNavigation active={route.route} />
         <AlertBanner />
         <McpProposals variant="banner" />
         <main id="main" key={route.route} className="enter">
@@ -142,19 +149,7 @@ export default function App() {
         Aller au contenu
       </a>
       <PortalOut />
-      <header className="topbar enter-bar">
-        <a className="brand" href="#/accueil">
-          <span className="brand-dot" aria-hidden="true" />
-          Namib
-        </a>
-        <nav aria-label="Navigation principale">
-          {(Object.keys(ROUTES) as Route[]).filter((name) => name !== 'incidents').map((r) => (
-            <a key={r} href={r === 'home' ? '#/' : `#/${r}`} aria-current={route.route === r ? 'page' : undefined}>
-              {ROUTES[r].label}
-            </a>
-          ))}
-        </nav>
-      </header>
+      <PageNavigation active={route.route} />
       {route.route !== 'hq' && <AlertBanner />}
       {route.route !== 'ia' && <McpProposals variant="banner" />}
       <main id="main" key={route.route} className="enter">
@@ -162,9 +157,6 @@ export default function App() {
           <Page />
         </Suspense>
       </main>
-      <footer className="foot">
-        Astuce : <code>curl {location.host}</code> affiche le cockpit en mode terminal.
-      </footer>
     </>
   )
 }

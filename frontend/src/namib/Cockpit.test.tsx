@@ -213,7 +213,7 @@ it('shares the selected route and exposes both robots in base camp', () => {
   click('Back to mission')
   fireEvent.click(screen.getByTitle('Explorer'))
   expect(screen.getByRole('heading', { name: 'Explorer' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Back to cockpit' }).getAttribute('href')).toBe('#/')
+  expect(screen.getByRole('link', { name: 'Accueil NAMIB' }).getAttribute('href')).toBe('#/accueil')
 })
 
 it('switches basemaps and expands the phone map without changing the mission', () => {

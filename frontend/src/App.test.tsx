@@ -36,8 +36,8 @@ describe('<App />', () => {
       location.hash = '#/'
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Cockpit' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Namib' }).getAttribute('href')).toBe('#/accueil')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sesriem Canyon' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Accueil NAMIB' }).getAttribute('href')).toBe('#/accueil')
   })
 
   it('fades the portal white away on the first page after the landing only', async () => {
@@ -45,24 +45,24 @@ describe('<App />', () => {
     markHandoff()
     location.hash = '#/'
     const { container, unmount } = render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Cockpit' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sesriem Canyon' })).toBeTruthy()
     expect(container.querySelector('.portal-out')).toBeTruthy()
-    expect(container.querySelector('main.enter')).toBeTruthy()
+    expect(container.querySelector('.enter main')).toBeTruthy()
     unmount()
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Cockpit' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sesriem Canyon' })).toBeTruthy()
     expect(document.querySelector('.portal-out')).toBeNull()
   })
 
-  it('opens a fresh visit directly on the cockpit', async () => {
+  it('opens a fresh visit directly on the map', async () => {
     location.hash = ''
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Cockpit' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Cockpit' }).getAttribute('aria-current')).toBe('page')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sesriem Canyon' })).toBeTruthy()
+    expect(screen.getByRole('navigation', { name: 'Navigation de terrain' })).toBeTruthy()
   })
 
   it('opens the NAMIB map from the original cockpit and links back', async () => {
-    location.hash = '#/'
+    location.hash = '#/home'
     render(<App />)
     expect(screen.getByRole('link', { name: 'Carte' }).getAttribute('href')).toBe('#/map')
     await act(async () => {
@@ -70,11 +70,11 @@ describe('<App />', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     expect(await screen.findByRole('heading', { level: 1, name: 'Sesriem Canyon' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Back to cockpit' }).getAttribute('href')).toBe('#/')
+    expect(screen.getByRole('link', { name: 'Accueil NAMIB' }).getAttribute('href')).toBe('#/accueil')
   })
 
   it('opens Cyber Escape from the QrX16 card and returns to the cockpit', async () => {
-    location.hash = '#/'
+    location.hash = '#/home'
     render(<App />)
     const challenge = await screen.findByRole('link', { name: 'Cyber Escape · Entraînement QrX16' })
     expect(challenge.closest('li')?.textContent).toContain('QrX16')
@@ -92,12 +92,12 @@ describe('<App />', () => {
       location.hash = cockpit.getAttribute('href')!
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Cockpit' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sesriem Canyon' })).toBeTruthy()
   })
 
   it.each([
     ['#/checklist', 'Check-list'],
-    ['#/vigilance', 'Vigilance'],
+    ['#/vigilance', 'Sesriem Canyon'],
     ['#/bodyhealth', 'bodyHealth'],
     ['#/hq', 'QG Star Command'],
     ['#/escape', 'Cyber Escape'],
