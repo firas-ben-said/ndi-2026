@@ -140,7 +140,7 @@ alertes, mais rien ne s'écrit sans le clic d'une personne. Chaque demande trave
 page **`#/ia`** avec un paysage 3D du site. L'audit intégré lance 13 attaques réelles : **13/13**
 repoussées. Journal scellé (chaîne SHA-256), clés jury de 30 min, coupure d'urgence.
 
-- Rapport complet : [docs/CYBERG.md](docs/CYBERG.md)
+- Rapport complet : [docs/CYBERG.pdf](docs/CYBERG.pdf)
 - Guide technique et connexion d'un client : [docs/MCP.md](docs/MCP.md)
 - Variables : `NAMIB_MCP_READER_TOKEN`, `NAMIB_MCP_OPERATOR_TOKEN`, `NAMIB_COCKPIT_PIN` (16 caractères
   ou plus), et en ligne `FORWARDED_ALLOW_IPS`.
@@ -152,7 +152,7 @@ repoussées. Journal scellé (chaîne SHA-256), clés jury de 30 min, coupure d'
 | **Développez façon TPS** (Toyota) | `.github/workflows/tps-challenge.yml` (copié tel quel, ne pas modifier). Couverture backend en Cobertura (pytest-cov) et front en LCOV (Vitest), toutes deux reprises par le pipeline Toyota. |
 | **curl-moi ça** | `curl <host>/` affiche le cockpit, les alertes et les prévisions en texte UTF-8 sur 80 colonnes. Aussi `/api/cockpit`, `/api/alerts`, `/api/hq/summary`. `?format=text` pour forcer. |
 | **Un café, deux sucres, trois erreurs dans les logs** | logs JSON (stdout + mémoire), `request_id` partout, composants métier (`alerts`, `checklist`, `vigilance`, `mcp`…), page `#/admin/logs`. |
-| **IA qu'à demander (MCP)** | 10 outils dont `find_safe_window` (créneau de sortie sûr), clés lecteur / opérateur, propositions validées par un clic humain sur le cockpit (aucun outil pour valider), mode jury, bouclier anti-injection, prompts et ressources, activité en direct sur la page `#/ia`. Rapport du défi : [docs/CYBERG.md](docs/CYBERG.md) ; guide technique : [docs/MCP.md](docs/MCP.md). |
+| **IA qu'à demander (MCP)** | 10 outils dont `find_safe_window` (créneau de sortie sûr), clés lecteur / opérateur, propositions validées par un clic humain sur le cockpit (aucun outil pour valider), mode jury, bouclier anti-injection, prompts et ressources, activité en direct sur la page `#/ia`. Rapport du défi : [docs/CYBERG.pdf](docs/CYBERG.pdf) ; guide technique : [docs/MCP.md](docs/MCP.md). |
 | **Cyber Escape Challenge** | Page `#/escape` : le robot mule QrX16 est piraté, 5 énigmes dans une console (César, réseau, hameçonnage, secret dans le code source, binaire ASCII) pour le reconstruire en 3D avant le coup de chaleur. Réponses, chrono et score vérifiés par `app/escape.py`. Guide : [docs/CYBER_ESCAPE.md](docs/CYBER_ESCAPE.md). |
 | **Pingu prend la page** (Kernel Panic Systems) | Page `#/game` : les balises de la page (`<header>`, `<p>`, `<button>`, `<footer>`…) deviennent plateformes, ressorts et obstacles, Pingu descend jusqu'au pied de page. Moteur repris de `pingu-takes-the-page` dans `frontend/src/game/vendor/` (code tiers, exclu de Sonar), page dans `frontend/src/game/Game.tsx`. |
 
