@@ -16,3 +16,8 @@
 
 - Logs JSON (stdout + mémoire) corrélés par `request_id`, crashs récupérés avec la stack.
 - Explorateur : page `#/admin/logs` (filtres, live, statistiques par composant).
+
+## IA qu'à demander (MCP)
+
+- Serveur MCP sur `POST /mcp` : outils cockpit, alertes, check-list, QG et logs.
+- Démo : `npx @modelcontextprotocol/inspector` puis `http://localhost:8080/mcp`.
