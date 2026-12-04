@@ -1,33 +1,19 @@
-import { Map as LeafletMap } from 'leaflet'
 import { cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { afterEach, expect, it, vi } from 'vitest'
 
 const camera = vi.hoisted(() => ({ zoom: vi.fn(), frame: vi.fn(), tilt: vi.fn(), rotate: vi.fn() }))
+const relief = vi.hoisted(() => ({ ready: true }))
 
 vi.mock('./GoogleReliefMap', async () => {
   const { forwardRef, useEffect, useImperativeHandle } = await import('react')
   const GoogleReliefMap = forwardRef<typeof camera, { onReady: () => void; onUnavailable: () => void }>(
     function ReliefStub({ onReady, onUnavailable }, ref) {
       useImperativeHandle(ref, () => camera, [])
-      useEffect(() => { onReady() }, [onReady])
-      return <button type="button" onClick={onUnavailable}>Simuler une erreur 3D</button>
+      useEffect(() => { if (relief.ready) onReady() }, [onReady])
+      return <button type="button" onClick={onUnavailable}>Simulate a 3D error</button>
     },
   )
   return { GoogleReliefMap }
-})
-
-vi.mock('./GoogleSatelliteMap', async () => {
-  const { forwardRef, useImperativeHandle } = await import('react')
-  const GoogleSatelliteMap = forwardRef<typeof camera, { onReady: () => void; onUnavailable: () => void }>(
-    function SatelliteStub({ onReady, onUnavailable }, ref) {
-      useImperativeHandle(ref, () => camera, [])
-      return <>
-        <button type="button" onClick={onReady}>Simuler les tuiles visibles</button>
-        <button type="button" onClick={onUnavailable}>Simuler une erreur satellite</button>
-      </>
-    },
-  )
-  return { GoogleSatelliteMap }
 })
 
 afterEach(() => {
@@ -35,22 +21,31 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   vi.clearAllMocks()
+  window.localStorage.clear()
+  relief.ready = true
 })
 
-it('connects the mission toolbar to relief camera controls and returns to the local map on error', async () => {
-  vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'test-key')
+async function renderCockpit() {
   vi.stubGlobal('ResizeObserver', class {
     observe() {}
     disconnect() {}
   })
   const { Cockpit } = await import('./Cockpit')
-  render(<Cockpit />)
+  return render(<Cockpit />)
+}
 
-  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
-  click('Relief 3D')
-  click('Incliner')
-  click('Tourner à gauche')
-  click('Tourner à droite')
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+it('drives the 3D camera from the map toolbar and falls back to the 2D map on error', async () => {
+  vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'test-key')
+  const { container } = await renderCockpit()
+
+  click('3D relief')
+  expect(container.querySelector('.namib-map-shell.is-google')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Follow explorer' })).toBeNull()
+  click('Tilt')
+  click('Rotate left')
+  click('Rotate right')
   click('Zoom in')
   click('Recenter on route')
   expect(camera.tilt).toHaveBeenCalledOnce()
@@ -58,46 +53,38 @@ it('connects the mission toolbar to relief camera controls and returns to the lo
   expect(camera.zoom).toHaveBeenCalledWith(true)
   expect(camera.frame).toHaveBeenCalledOnce()
 
-  click('Choisir sur la carte')
-  expect(screen.queryByRole('group', { name: 'Caméra 3D' })).toBeNull()
-  expect(screen.getByRole('region', { name: 'Interactive expedition map' })).toBeTruthy()
-  click('Annuler la sélection')
-  click('Simuler une erreur 3D')
-  expect(screen.getByRole('alert').textContent).toContain('Relief 3D indisponible')
-  expect(screen.getByRole('region', { name: 'Interactive expedition map' })).toBeTruthy()
+  click('Simulate a 3D error')
+  expect(screen.getByRole('alert').textContent).toBe('3D relief unavailable. Showing the 2D map.')
+  expect(container.querySelector('.namib-map-shell.is-google')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Follow explorer' })).toBeTruthy()
+
+  click('3D relief')
+  click('Streets')
+  expect(container.querySelector('.namib-map-shell.is-google')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Streets' }).getAttribute('aria-pressed')).toBe('true')
 })
 
-it('keeps Leaflet usable while Google loads and returns to it when Google fails', async () => {
+it('keeps the 2D map in use while the relief loads, and picks layers from the phone menu', async () => {
   vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', 'test-key')
-  let resize: VoidFunction | undefined
-  vi.stubGlobal('ResizeObserver', class {
-    constructor(callback: VoidFunction) { resize = callback }
-    observe() {}
-    disconnect() {}
-  })
-  const invalidateSize = vi.spyOn(LeafletMap.prototype, 'invalidateSize')
-  const { Cockpit } = await import('./Cockpit')
-  render(<Cockpit />)
-  resize?.()
-  expect(invalidateSize).toHaveBeenCalledWith({ pan: false })
-  invalidateSize.mockRestore()
+  relief.ready = false
+  const { container } = await renderCockpit()
+  const layer = screen.getByRole('combobox', { name: 'Map layer' }) as HTMLSelectElement
 
-  fireEvent.click(screen.getByRole('button', { name: 'Google Satellite' }))
-  expect(screen.getByText('Loading Google satellite…')).toBeTruthy()
-  expect(screen.getByRole('region', { name: 'Interactive expedition map' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Simuler les tuiles visibles' }))
-  expect(screen.queryByRole('region', { name: 'Interactive expedition map' })).toBeNull()
+  fireEvent.change(layer, { target: { value: 'relief' } })
+  expect(screen.getByText('Loading 3D relief…').getAttribute('role')).toBe('status')
+  expect(container.querySelector('.namib-map-shell.is-google')).toBeNull()
+  click('Zoom out')
+  expect(camera.zoom).not.toHaveBeenCalled()
 
-  const follow = screen.getByRole('button', { name: 'Follow explorer' })
-  fireEvent.click(follow)
-  expect(follow.getAttribute('aria-pressed')).toBe('true')
-  fireEvent.click(screen.getByRole('button', { name: 'Google Satellite' }))
-  expect(screen.queryByText('Loading Google satellite…')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }))
-  expect(camera.zoom).toHaveBeenCalledWith(false)
-  expect(follow.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.change(layer, { target: { value: 'streets' } })
+  expect(screen.queryByText('Loading 3D relief…')).toBeNull()
+  expect(screen.getByRole('link', { name: /OpenStreetMap/ })).toBeTruthy()
+})
 
-  fireEvent.click(screen.getByRole('button', { name: 'Simuler une erreur satellite' }))
-  expect(screen.getByRole('alert').textContent).toBe('Google satellite unavailable. Showing the local map.')
-  expect(screen.getByRole('region', { name: 'Interactive expedition map' })).toBeTruthy()
+it('asks for a Google key before showing the relief', async () => {
+  vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '')
+  await renderCockpit()
+  click('3D relief')
+  expect(screen.getByRole('form', { name: 'Google Earth imagery' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Simulate a 3D error' })).toBeNull()
 })
