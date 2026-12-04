@@ -32,6 +32,7 @@ export function useDeviceGps() {
           navigator.geolocation.clearWatch(watch.current)
           watch.current = null
           setWatching(false)
+          setFix(null)
         }
       },
       { enableHighAccuracy: false, maximumAge: 5000, timeout: 10000 },

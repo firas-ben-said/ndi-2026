@@ -557,3 +557,25 @@ it('preserves the selected waypoints when drawing a custom path over unmapped te
   expect(remaining?.getLatLngs()).toContainEqual(first)
   expect(remaining?.getLatLngs().at(-1)).toEqual(second)
 })
+
+it('removes the location marker when permission is revoked after centering the map', () => {
+  const watchPosition = vi.fn<(position: PositionCallback, error: PositionErrorCallback) => number>(() => 17)
+  const clearWatch = vi.fn()
+  vi.stubGlobal('navigator', Object.create(navigator, { geolocation: { value: { watchPosition, clearWatch } } }))
+  const setView = vi.spyOn(LeafletMap.prototype, 'setView')
+  render(<Cockpit />)
+  fireEvent.click(screen.getByText('Plus', { selector: 'summary' }))
+  click('Météo et GPS')
+  click('Activer le GPS')
+  const [onPosition, onError] = watchPosition.mock.calls[0]
+  const [latitude, longitude] = canyon
+  act(() => onPosition({ coords: { latitude, longitude, accuracy: 13 } } as GeolocationPosition))
+  expect(screen.getByTitle('Position GPS de cet appareil')).toBeTruthy()
+  click('Voir ma position')
+  act(() => { vi.advanceTimersByTime(20) })
+  expect(setView).toHaveBeenCalledWith(canyon, 15, expect.objectContaining({ animate: false }))
+
+  act(() => onError({ code: 1 } as GeolocationPositionError))
+  expect(screen.queryByTitle('Position GPS de cet appareil')).toBeNull()
+  expect(clearWatch).toHaveBeenCalledWith(17)
+})
