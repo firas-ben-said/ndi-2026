@@ -25,3 +25,8 @@ Comment l'équipe applique le Toyota Production System au projet « Seul dans le
 ## Résilience
 
 - Exercice de résilience à 04:19 UTC : 4 échecs volontaires (`test_resilience_drill.py`), chacun corrigé au commit suivant, `main` revenu à l'identique.
+
+## Couverture
+
+- Backend : pytest + pytest-cov (Cobertura). Front : Vitest + couverture v8 (LCOV).
+- Les deux rapports sont repris par le pipeline Toyota et par notre PR Gate.
