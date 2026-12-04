@@ -3,10 +3,10 @@ import { ASSET } from './assets'
 
 const LINKS: [string, string][] = [
   ['Mission', '#'],
-  ['Copilote', '#'],
-  ['Santé', '#/bodyhealth'],
-  ['Check-list', '#/checklist'],
-  ['QG', '#/hq'],
+  ['Copilot', '#/ia'],
+  ['Health', '#/bodyhealth'],
+  ['Checklist', '#/checklist'],
+  ['HQ', '#/hq'],
 ]
 
 // Fixed header: logo, glass link pill (« Mission » active over the photo, « Copilote » on the
@@ -15,7 +15,7 @@ export function Nav({ theme }: { theme: 'light' | 'dark' }) {
   const active = theme === 'dark' ? 1 : 0
   return (
     <header className={s.nav} data-theme={theme} data-intro="nav">
-      <a className={s.logo} href="#" aria-label="Portale, accueil" />
+      <a className={s.logo} href="#" aria-label="Portale, home" />
       <nav className={s.links} aria-label="Sections">
         {LINKS.map(([label, href], i) => (
           <a key={label} href={href} className={s.link} aria-current={i === active ? 'true' : undefined}>
@@ -30,7 +30,7 @@ export function Nav({ theme }: { theme: 'light' | 'dark' }) {
           <span className={`t ${s.ui}`}>Cockpit</span>
         </a>
         <a className={s.cta} href="#/">
-          <span className={`t ${s.ui}`}>Entrer</span>
+          <span className={`t ${s.ui}`}>Enter</span>
         </a>
       </div>
     </header>

@@ -293,7 +293,7 @@ export function Page({ reduced }: { reduced: boolean }) {
 
   return (
     <div ref={root}>
-      <a href="#/" className={s.skipIntro} data-skip-intro="">Accès direct au cockpit</a>
+      <a href="#/" className={s.skipIntro} data-skip-intro="">Skip to the cockpit</a>
       <Nav theme={theme} />
       <div>
         <main ref={main} className={s.main}>
