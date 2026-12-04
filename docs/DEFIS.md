@@ -43,3 +43,7 @@ curl localhost:8080/      # version terminal
 
 - Code : `backend/app/` (FastAPI) et `frontend/src/` (React/Preact).
 - Règles d'équipe : [REGLES_EQUIPE.md](../REGLES_EQUIPE.md).
+
+---
+
+Mis à jour pendant la nuit du 3 au 4 décembre 2026.
