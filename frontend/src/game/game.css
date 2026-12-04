@@ -6,3 +6,11 @@
 .game-page h1,.game-page h2,.game-page h3{font-family:system-ui,sans-serif}.game-page h1{margin:0 0 12px;font-size:clamp(42px,7vw,74px)}.game-page p{line-height:1.65}.game-page ul{display:grid;gap:12px;padding:18px 18px 18px 42px;background:#f6d49b}.game-page li{padding:16px;background:#fff7e4}
 .game-page button{padding:12px 20px;border:0;border-radius:6px;color:white;background:#d95d39;font:700 1rem system-ui,sans-serif}.game-page form{display:grid;gap:12px;max-width:520px;padding:20px;background:#dceef4}.game-page label{font-weight:700}.game-page input{width:100%;padding:12px;border:1px solid #829aaa;border-radius:4px}
 .game-page .challenge-image{display:block;width:min(320px,100%);height:180px;margin:24px 0;object-fit:cover;background:linear-gradient(135deg,#efb44c,#e56b38);border-radius:10px}.game-page .tag{display:inline-block;margin:4px;padding:5px 9px;background:#fbe5a4;border-radius:20px}.game-page footer{min-height:300px;padding:80px 8%;color:white;background:#244a43}
+
+/* The app's navbar stays above the game (.topbar-game) and covers the top of the engine's
+   full-screen layer: move its HUD (score, heat, misses) and its menus below the navbar.
+   `.pingu-root` prefix: outranks the engine's own styles, injected after this file. */
+.pingu-root .pingu-hud{top:calc(var(--navbar-height) + 16px)}
+.pingu-root .pingu-overlay{padding-top:calc(var(--navbar-height) + 24px)}
+@media(max-width:520px){.pingu-root .pingu-hud{top:calc(var(--navbar-height) + 8px)}}
+@media(max-height:520px){.pingu-root .pingu-overlay{padding-top:calc(var(--navbar-height) + 8px)}}
