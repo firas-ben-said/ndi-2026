@@ -29,9 +29,9 @@ describe('<App />', () => {
   it('opens the optional Portale intro with a direct link to the cockpit', async () => {
     location.hash = '#/accueil'
     render(<App />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Seul dans le Namib Jamais seul' })).toBeTruthy()
-    expect(screen.getAllByRole('link', { name: /Entrer dans le cockpit/ })[0].getAttribute('href')).toBe('#/')
-    expect(screen.getByRole('link', { name: 'Accès direct au cockpit' }).getAttribute('href')).toBe('#/')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Alone in the Namib Never alone' })).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: /Enter the cockpit/ })[0].getAttribute('href')).toBe('#/')
+    expect(screen.getByRole('link', { name: 'Skip to the cockpit' }).getAttribute('href')).toBe('#/')
     await act(async () => {
       location.hash = '#/'
       window.dispatchEvent(new HashChangeEvent('hashchange'))
@@ -59,6 +59,26 @@ describe('<App />', () => {
     render(<App />)
     expect(await screen.findByRole('heading', { level: 1, name: 'Cockpit' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Cockpit' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('keeps the landing out of the top menu, reachable through the logo only', async () => {
+    location.hash = '#/'
+    render(<App />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cockpit' })).toBeTruthy()
+    const menu = screen.getByRole('navigation', { name: 'Navigation principale' })
+    expect(menu.querySelector('a[href="#/accueil"]')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Accueil' })).toBeNull()
+  })
+
+  it.each([
+    ['#/map', 'Carte'],
+    ['#/bodyhealth', 'bodyHealth'],
+  ])('shows the top menu on the full-screen page %s', async (hash, label) => {
+    location.hash = hash
+    render(<App />)
+    const link = await screen.findByRole('link', { name: label })
+    expect(link.getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Namib' }).getAttribute('href')).toBe('#/accueil')
   })
 
   it('opens the NAMIB map from the original cockpit and links back', async () => {
@@ -103,7 +123,7 @@ describe('<App />', () => {
     ['#/escape', 'Cyber Escape'],
     ['#/ia', 'AI Link'],
     ['#/admin/logs', "Journal d'erreurs"],
-    ['#/accueil', 'Seul dans le Namib Jamais seul'],
+    ['#/accueil', 'Alone in the Namib Never alone'],
   ])('routes %s', async (hash, heading) => {
     location.hash = hash
     render(<App />)

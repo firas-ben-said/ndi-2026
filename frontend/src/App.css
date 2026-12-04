@@ -8,12 +8,24 @@
   box-shadow: inset 0 1px 0 var(--glass-edge), 0 12px 40px rgba(21, 40, 64, 0.07);
 }
 .topbar { position: sticky; top: .75rem; z-index: 6; display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: center; max-width: 1200px; margin: .75rem auto 0; padding: .4rem .5rem .4rem 1.1rem; background: var(--card); border: 1px solid var(--border); border-radius: 999px; }
-@media (max-width: 720px) { .topbar { border-radius: 24px; margin: .5rem .5rem 0; } }
+@media (max-width: 720px) {
+  .topbar { position: relative; top: 0; border-radius: 24px; margin: .5rem .5rem 0; }
+  /* One swipeable row instead of a stack of wrapped links. */
+  .topbar nav { flex-wrap: nowrap; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .topbar nav::-webkit-scrollbar { display: none; }
+  .topbar nav a { flex: none; }
+}
 .topbar nav { display: flex; flex-wrap: wrap; gap: .25rem; }
 .topbar a { color: var(--fg); text-decoration: none; padding: .5rem .9rem; border-radius: 999px; min-height: 44px; display: inline-flex; align-items: center; font-weight: 400; font-size: .85rem; letter-spacing: -0.01em; transition: background .3s var(--ease), color .3s var(--ease); }
 .topbar a:hover { background: rgba(153, 182, 210, .22); }
 .topbar a[aria-current='page'] { background: var(--ink); color: var(--white); }
 .topbar .brand { font-weight: 500; letter-spacing: -0.02em; font-size: 1.05rem; }
+.dark-shell { min-height: 100dvh; padding-top: 1px; background: #020617; }
+.topbar-dark { position: relative; top: 0; background: rgba(15, 23, 42, .7); border-color: rgba(51, 65, 85, .9); box-shadow: inset 0 1px 0 rgba(148, 163, 184, .12); }
+.topbar-dark a { color: #e2e8f0; }
+.topbar-dark a:hover { background: rgba(56, 189, 248, .14); }
+.topbar-dark a[aria-current='page'] { background: #38bdf8; color: #020617; }
+.topbar-dark .brand-dot { background: radial-gradient(circle at 35% 35%, #fff, #38bdf8); box-shadow: 0 0 14px #38bdf8; }
 .brand-dot { width: .7rem; height: .7rem; border-radius: 999px; margin-right: .5rem; background: radial-gradient(circle at 35% 35%, #fff, var(--steel)); box-shadow: 0 0 14px var(--steel); }
 
 main { max-width: 960px; margin: 0 auto; padding: 1.25rem 1rem; }

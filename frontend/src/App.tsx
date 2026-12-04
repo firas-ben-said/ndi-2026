@@ -76,6 +76,27 @@ function PortalOut() {
   return on ? <div className="portal-out" aria-hidden="true" /> : null
 }
 
+// The shared top menu: every route except the landing (reached through the Namib logo).
+// The incidents page is listed only while it is open.
+function TopBar({ current, tone }: { current: Route; tone?: 'dark' }) {
+  const names = (Object.keys(ROUTES) as Route[]).filter((r) => r !== 'accueil' && (r !== 'incidents' || current === 'incidents'))
+  return (
+    <header className={tone === 'dark' ? 'topbar topbar-dark enter-bar' : 'topbar enter-bar'}>
+      <a className="brand" href="#/accueil">
+        <span className="brand-dot" aria-hidden="true" />
+        Namib
+      </a>
+      <nav aria-label="Navigation principale">
+        {names.map((r) => (
+          <a key={r} href={r === 'home' ? '#/' : `#/${r}`} aria-current={current === r ? 'page' : undefined}>
+            {ROUTES[r].label}
+          </a>
+        ))}
+      </nav>
+    </header>
+  )
+}
+
 export default function App() {
   const route = useRoute()
   if (route.route === 'accueil') {
@@ -90,6 +111,7 @@ export default function App() {
     return (
       <Suspense fallback={<main aria-busy="true">Chargement de la carte…</main>}>
         <PortalOut />
+        <TopBar current={route.route} />
         <div key={route.route} className="enter">
           <MapCockpit backToCockpit healthView={route.healthView} />
         </div>
@@ -101,8 +123,12 @@ export default function App() {
     return (
       <Suspense fallback={<main aria-busy="true">Chargement de bodyHealth…</main>}>
         <PortalOut />
-        <div key={route.route} className="enter">
-          <BodyHealth />
+        {/* Dark shell: the menu matches bodyHealth and scrolls away under its sticky header. */}
+        <div className="dark-shell">
+          <TopBar current={route.route} tone="dark" />
+          <div key={route.route} className="enter">
+            <BodyHealth />
+          </div>
         </div>
       </Suspense>
     )
@@ -113,19 +139,7 @@ export default function App() {
       <>
         <a className="skip" href="#main">Aller au contenu</a>
         <PortalOut />
-        <header className="topbar enter-bar">
-          <a className="brand" href="#/accueil">
-            <span className="brand-dot" aria-hidden="true" />
-            Namib
-          </a>
-          <nav aria-label="Navigation principale">
-            {(Object.keys(ROUTES) as Route[]).map((name) => (
-              <a key={name} href={name === 'home' ? '#/' : `#/${name}`} aria-current={name === 'incidents' ? 'page' : undefined}>
-                {ROUTES[name].label}
-              </a>
-            ))}
-          </nav>
-        </header>
+        <TopBar current="incidents" />
         <AlertBanner />
         <McpProposals variant="banner" />
         <main id="main" key={route.route} className="enter">
@@ -142,19 +156,7 @@ export default function App() {
         Aller au contenu
       </a>
       <PortalOut />
-      <header className="topbar enter-bar">
-        <a className="brand" href="#/accueil">
-          <span className="brand-dot" aria-hidden="true" />
-          Namib
-        </a>
-        <nav aria-label="Navigation principale">
-          {(Object.keys(ROUTES) as Route[]).filter((name) => name !== 'incidents').map((r) => (
-            <a key={r} href={r === 'home' ? '#/' : `#/${r}`} aria-current={route.route === r ? 'page' : undefined}>
-              {ROUTES[r].label}
-            </a>
-          ))}
-        </nav>
-      </header>
+      <TopBar current={route.route} />
       {route.route !== 'hq' && <AlertBanner />}
       {route.route !== 'ia' && <McpProposals variant="banner" />}
       <main id="main" key={route.route} className="enter">

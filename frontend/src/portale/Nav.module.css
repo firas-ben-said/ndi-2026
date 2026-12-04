@@ -39,7 +39,13 @@
 
 @media (max-width: 1023px) {
   .logo { top: calc(31.5 * var(--u)); }
-  .links { display: none; }
+  /* Second row under the logo and the pills, swipeable when it is wider than the screen. */
+  .links {
+    top: calc(var(--edge) + var(--pill-h) + 12 * var(--u)); left: var(--edge); right: var(--edge); transform: none;
+    gap: calc(22 * var(--u)); padding: calc(12 * var(--u)) calc(18 * var(--u)); overflow-x: auto; scrollbar-width: none;
+  }
+  .links::-webkit-scrollbar { display: none; }
+  .link { flex: none; }
   .right { top: var(--edge); }
   .account { gap: calc(6 * var(--u)); }
   .cta { height: calc(38 * var(--u)); }
