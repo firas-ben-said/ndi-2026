@@ -30,3 +30,7 @@ Comment l'équipe applique le Toyota Production System au projet « Seul dans le
 
 - Backend : pytest + pytest-cov (Cobertura). Front : Vitest + couverture v8 (LCOV).
 - Les deux rapports sont repris par le pipeline Toyota et par notre PR Gate.
+
+## Où regarder
+
+- `.github/workflows/ci.yml`, `sonar-project.properties`, `REGLES_EQUIPE.md`, `CONTRIBUTING.md`.
