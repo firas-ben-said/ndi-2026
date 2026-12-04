@@ -66,3 +66,15 @@ The latest request supersedes the earlier map-first decision. Open the Portale A
 The shared header and QG layout are ready for review in PR #53. The menu keeps the three primary destinations visible, retains the direct game and health routes, and stays above the Pingu overlay. The QG highlights outstanding warnings and shows position and simulated hydration in separate cards. Formatting, lint, the production build and all 370 frontend tests passed. Chromium confirmed the shared navigation at 360, 390 and 1440 px. The simulated QG event `d2b52a58b19347a4a33f9c2debdd8513:3` appeared on both phone and desktop, and the acknowledgement propagated between them.
 
 PR #30 remains open. Its terrain and scan ideas are already integrated through PR #45, with route and navigation follow-ups through PR #52. The dedicated ScoutDock and automatic post-detection detour and rescan remain reference behaviors for a separate tracking decision.
+
+### One-tap map hazard access
+
+PR #53 landed on `develop` at `2477a84`. Branch `feat/namib-hazard-access` from that baseline. Replace the conditional report counter with one persistent « Faune et dangers » control in the existing map chrome. Open the existing hazard sheet in one action. Show its empty state before detections, retain the scout's findings after dismissing the notification, and expose the shared snake evidence through the existing incident flow. Keep simulated findings, received detections and reference photos clearly labeled.
+
+- Touched surfaces — Map overlay, cockpit hazard sheet, existing scout observation and incident navigation.
+- Risk class — Mobile layout and evidence provenance. Existing map providers share the overlay.
+- Required validation — Empty panel, simulated terrain observation, dismissal and reopen, and shared snake evidence. Check tap target and route picker at 360, 390 and 1440 px. Run format, lint, frontend tests with LCOV, and production build.
+- Deferred validation — Hardware and inference. Existing routes remain simulated and off-trail warnings remain in force.
+- Release smoke — Repeat map → hazards → snake evidence on the hosted phone layout after staging.
+
+Implemented in the map overlay and existing hazard sheet. The latest received report remains visible after dismissing its notification. The stock snake observation opens the existing simulated evidence and Inc-001 review. The 26 focused cockpit tests, formatting, lint and production build passed. Chromium at 360 and 390 px confirmed one-tap access and the off-trail warning. At 1440 px it followed a simulated sighting through the hazard sheet to the incident review. Local production preview uses port 5193.
