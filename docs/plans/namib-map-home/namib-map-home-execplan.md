@@ -58,3 +58,11 @@ Data Detective now reads the gateway snapshot with the same 10-second freshness 
 ### PR #52 fleet telemetry follow-up
 
 The fleet cards and robot detail use the same battery reading and the same stale status as the map. The replay retains its own readings, and the simulator still supplies defaults when no external packet is present. A cockpit regression test checks QrX16 at 42% battery with a fresh packet, then advances the polling clock to verify that the fleet card and detail both reflect the stale connection. All 24 cockpit tests, lint and the production build passed.
+
+### PR #53 landing and navigation follow-up
+
+The latest request supersedes the earlier map-first decision. Open the Portale Accueil on an empty hash and share one application navbar across the landing, map, health, Star Command and games. Keep explicit map links, legacy cockpit links, field actions and challenge routes working. Use the existing PR #53 branch. Verify hash routing, Pingu exit, the portal-to-map transition and navigation at phone and desktop widths before handing the PR back for approval.
+
+The shared header and QG layout are ready for review in PR #53. The menu keeps the three primary destinations visible, retains the direct game and health routes, and stays above the Pingu overlay. The QG highlights outstanding warnings and shows position and simulated hydration in separate cards. Formatting, lint, the production build and all 370 frontend tests passed. Chromium confirmed the shared navigation at 360, 390 and 1440 px. The simulated QG event `d2b52a58b19347a4a33f9c2debdd8513:3` appeared on both phone and desktop, and the acknowledgement propagated between them.
+
+PR #30 remains open. Its terrain and scan ideas are already integrated through PR #45, with route and navigation follow-ups through PR #52. The dedicated ScoutDock and automatic post-detection detour and rescan remain reference behaviors for a separate tracking decision.

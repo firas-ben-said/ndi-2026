@@ -438,31 +438,30 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
   }
 
   const missionLabel = arrived ? 'Arrived' : playing ? 'In progress' : started ? 'Paused' : completed === 3 ? 'Ready' : 'Preparing'
+  const sourceLabel = demo || !hardware?.history?.length ? 'Simulation' : 'Capteurs et simulation'
   const observationCount = discovered.length + Number(reported)
 
   return (
-    <div className="namib" lang="en">
+    <div className={backToCockpit ? "namib namib-embedded" : "namib"} lang="en">
       <a className="namib-skip" href="#namib-controls" onClick={(event) => {
         event.preventDefault()
         document.getElementById('namib-controls')?.focus()
       }}>Skip to mission controls</a>
-      <header className="namib-top">
-        <div className="namib-identity">
-          {backToCockpit ? (
-            <a href="#/accueil" aria-label="Accueil NAMIB"><Icon name="mountain" size={25} /><strong>NAMIB</strong></a>
-          ) : (
-            <><span className="namib-mark"><Icon name="mountain" size={26} /></span><strong>NAMIB</strong></>
-          )}
-          <span className="namib-product">Expedition cockpit</span>
-        </div>
-        <nav className="namib-view-switch" aria-label="Cockpit view">
-          <button type="button" aria-pressed={view === 'field'} onClick={() => { setView('field'); openPanel('mission') }}>Field</button>
-          {backToCockpit
-            ? <a className="namib-qg-link" href="#/hq">Star Command</a>
-            : <button type="button" aria-pressed={view === 'base'} onClick={() => { setView('base'); openPanel('mission') }}>Base camp</button>}
-        </nav>
-        <span className="namib-sim"><span /> {demo || !hardware?.history?.length ? 'Simulation' : 'Capteurs et simulation'}</span>
-      </header>
+      {backToCockpit ? (
+        <div className="namib-source"><span className="namib-sim"><span /> {sourceLabel}</span></div>
+      ) : (
+        <header className="namib-top">
+          <div className="namib-identity">
+            <span className="namib-mark"><Icon name="mountain" size={26} /></span><strong>NAMIB</strong>
+            <span className="namib-product">Expedition cockpit</span>
+          </div>
+          <nav className="namib-view-switch" aria-label="Cockpit view">
+            <button type="button" aria-pressed={view === 'field'} onClick={() => { setView('field'); openPanel('mission') }}>Field</button>
+            <button type="button" aria-pressed={view === 'base'} onClick={() => { setView('base'); openPanel('mission') }}>Base camp</button>
+          </nav>
+          <span className="namib-sim"><span /> {sourceLabel}</span>
+        </header>
+      )}
       <main className={`namib-workspace${selectedRobot && sheetOpen ? ' is-robot-sheet' : ''}${panel === 'explorer' && demo?.health ? ' is-health-sheet' : ''}`} id="main">
         <MissionMap route={missionTrack} positions={positions} staleAgeSeconds={staleAgeSeconds} reported={reported} alternateVisible={panel === 'preview'}
           actorTrails={actorTrails}
@@ -504,11 +503,7 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
               <button type="button" onClick={() => openFieldDetails('hazards')}>Faune et dangers</button>
               <button type="button" onClick={() => setGuide('index')}>Guide de terrain</button>
               <button type="button" aria-pressed={soundEnabled} onClick={toggleSound}>Alertes sonores</button>
-              <a href="#/hq">Star Command</a>
-              <a href="#/escape">Cyber Escape Challenge</a>
-              <a href="#/ia">Assistant IA</a>
-              <a href={demo ? '#/detective/sesriem' : '#/detective'}>Data Detective</a>
-              <a href="#/game">Pingu</a>
+              {demo && <a href="#/detective/sesriem">Audit de la mission</a>}
             </div>
           </details>
         </nav>

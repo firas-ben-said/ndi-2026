@@ -32,7 +32,7 @@ export function Ready({ card }: { card: string | null }) {
         Paquetage, eau, batteries, météo et constantes : tout est vérifié avant de quitter le camp, et le QG est
         prévenu sans appel radio.
       </p>
-      <a className={s.button} href="#/" data-ready="button">
+      <a className={s.button} href="#/map" data-ready="button">
         <span className={`t ${s.small}`}>Entrer dans le cockpit</span>
       </a>
       <p className={`t ${s.scroll}`} data-ready="scroll">

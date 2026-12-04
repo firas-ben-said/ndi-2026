@@ -1,5 +1,4 @@
 import { useEffect, type MouseEvent } from 'react'
-import { GameNavigation } from '../components/GameNavigation'
 import { Game as Engine } from './vendor/game'
 import './game.css'
 
@@ -19,7 +18,6 @@ export function Game() {
 
   return (
     <div className="game-page">
-      <GameNavigation active="game" />
       <header>
         <h1>Le pingouin prend la page !</h1>
         <p>Pingu is racing down a page made of HTML platforms. Keep moving before the page catches him.</p>
