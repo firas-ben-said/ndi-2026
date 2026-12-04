@@ -84,6 +84,12 @@ class WearablePacket(Packet):
     reading: WearableReading
 
 
+class WearableSample(Reading):
+    sequence: int
+    observed_at: datetime
+    reading: WearableReading
+
+
 class ObservationPacket(Packet):
     source: Literal["CH2019"] = "CH2019"
     observation_id: str
@@ -129,6 +135,7 @@ class MissionView(Reading):
     track: tuple[Position, ...] = SESRIEM_TRACK
     devices: dict[Source, Device]
     trails: dict[Source, tuple[tuple[Position, ...], ...]]
+    wearable_history: tuple[WearableSample, ...]
     events: tuple[Event, ...]
     health: MissionHealth | None
 
@@ -155,6 +162,7 @@ class MissionRun:
         self.paused_for = timedelta()
         self.devices: dict[Source, Device] = {}
         self.trails: dict[Source, deque[tuple[Position, bool]]] = {}
+        self.wearable_history: deque[WearableSample] = deque(maxlen=TRAIL_LIMIT)
         self.events: deque[Event] = deque(maxlen=64)
         self.observations: dict[str, datetime] = {}
         self.receipt_sequences: set[int] = set()
@@ -222,6 +230,9 @@ class MissionRun:
         if previous and previous.stale:
             self.event("link_restored", packet, received_at)
         if isinstance(packet, WearablePacket):
+            self.wearable_history.append(
+                WearableSample(sequence=packet.sequence, observed_at=packet.observed_at, reading=packet.reading)
+            )
             metrics = bodyhealth.assess_vitals(packet.reading.vitals())
             self.health = MissionHealth(
                 metrics=tuple(metrics), risk=bodyhealth.overall_risk(metrics), zones=bodyhealth.compute_zones(metrics)
@@ -317,6 +328,7 @@ class MissionRun:
             elapsed_seconds=self.elapsed,
             devices=self.devices.copy(),
             trails=trails,
+            wearable_history=tuple(self.wearable_history),
             events=tuple(reversed(self.events)),
             health=self.health,
         )

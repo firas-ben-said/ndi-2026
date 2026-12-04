@@ -182,6 +182,7 @@ type MissionDevice<T> = {
 }
 type MissionRobotReading = { battery_pct: number; signal_dbm: number; water_l: number | null }
 type MissionWearableReading = { heart_rate_bpm: number; body_temp_c: number; hydration_pct: number; spo2_pct: number }
+export type MissionWearableSample = { sequence: number; observed_at: string; reading: MissionWearableReading }
 export type MissionView = {
   run_id: string
   mode: 'simulation'
@@ -191,6 +192,7 @@ export type MissionView = {
   duration_seconds: number
   track: MissionPosition[]
   trails?: Partial<Record<MissionSource, MissionPosition[][]>>
+  wearable_history?: MissionWearableSample[]
   devices: {
     CH2019?: MissionDevice<MissionRobotReading>
     QrX16?: MissionDevice<MissionRobotReading>

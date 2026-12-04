@@ -32,6 +32,11 @@ def test_start_replay_and_share_events(client, app, clock):
     assert wildlife["position"] == view["track"][4]
     assert wildlife["explorer_position"] != wildlife["position"]
     assert hydration["measurement_pct"] == 55
+    history = view["wearable_history"]
+    assert [sample["sequence"] for sample in history] == list(range(22))
+    assert history[-1]["reading"] == view["devices"]["wearable"]["reading"]["reading"]
+    assert history[12]["observed_at"] == hydration["observed_at"]
+    assert history[12]["reading"]["hydration_pct"] == 55
     assert view["health"]["risk"] == "warning"
     assert view["health"]["zones"]["corps"] == "warning"
     assert lost["source"] == "QrX16"
@@ -56,6 +61,7 @@ def test_start_replay_and_share_events(client, app, clock):
     assert client.post(f"/api/mission/events/{hydration['id']}/ack").status_code == 404
     restarted = client.post("/api/mission/start").json()
     assert restarted["run_id"] != start["run_id"]
+    assert [sample["sequence"] for sample in restarted["wearable_history"]] == [0]
     assert all(len(segment) == 1 for segments in restarted["trails"].values() for segment in segments)
 
 
