@@ -6,6 +6,7 @@ import { takeHandoff } from './portale/handoff'
 import { Assistant } from './pages/Assistant'
 import { Checklist } from './pages/Checklist'
 import { Cockpit } from './pages/Cockpit'
+import { Detective } from './pages/Detective'
 import { HQ } from './pages/HQ'
 import { Logs } from './pages/Logs'
 import { Incident } from './pages/Incident'
@@ -14,6 +15,7 @@ const MapCockpit = lazy(() => import('./namib/Cockpit').then(({ Cockpit }) => ({
 const Portale = lazy(() => import('./portale/Portale').then(({ Portale }) => ({ default: Portale })))
 const BodyHealth = lazy(() => import('./bodyhealth/BodyHealth').then(({ BodyHealth }) => ({ default: BodyHealth })))
 const Escape = lazy(() => import('./escape/Escape').then(({ Escape }) => ({ default: Escape })))
+const PinguGame = lazy(() => import('./game/Game').then(({ Game }) => ({ default: Game })))
 
 // Minimal hash router: no dependency, works with the SPA fallback of the backend.
 const ROUTES = {
@@ -21,22 +23,25 @@ const ROUTES = {
   home: { label: 'Cockpit', page: Cockpit },
   map: { label: 'Carte', page: MapCockpit },
   checklist: { label: 'Check-list', page: Checklist },
+  detective: { label: 'Détective', page: Detective },
   bodyhealth: { label: 'bodyHealth', page: BodyHealth },
   hq: { label: 'QG', page: HQ },
   escape: { label: 'Escape', page: Escape },
   ia: { label: 'IA', page: Assistant },
   'admin/logs': { label: 'Logs', page: Logs },
   incidents: { label: 'Incidents', page: Incident },
+  game: { label: 'Pingu', page: PinguGame },
 } as const
 type Route = keyof typeof ROUTES
 
-type RouteState = { route: Route; incidentId?: string; incidentError?: string; healthView?: boolean }
+type RouteState = { route: Route; incidentId?: string; incidentError?: string; healthView?: boolean; missionAudit?: boolean }
 
 function useRoute(): RouteState {
   const read = (): RouteState => {
     const r = location.hash.replace(/^#\/?/, '')
     if (r === 'map/sante') return { route: 'map', healthView: true }
     if (!r || r === 'vigilance') return { route: 'map' }
+    if (r === 'detective/sesriem') return { route: 'detective', missionAudit: true }
     const segments = r.split('/')
     if (segments[0] === 'incidents') {
       const rawId = segments.length === 1 ? '' : segments[1]
@@ -85,7 +90,7 @@ function PageNavigation({ active }: { active: Route }) {
         <details className="topbar-tools" key={active}>
           <summary>Plus</summary>
           <div>
-            {(['checklist', 'escape', 'ia', 'home', 'bodyhealth', 'admin/logs'] as const).map((name) => (
+            {(['checklist', 'escape', 'game', 'detective', 'ia', 'home', 'bodyhealth', 'admin/logs'] as const).map((name) => (
               <a key={name} href={`#/${name}`} aria-current={active === name ? 'page' : undefined}>{ROUTES[name].label}</a>
             ))}
           </div>
@@ -127,6 +132,17 @@ export default function App() {
     )
   }
 
+  if (route.route === 'game') {
+    // Full-screen: the game turns this route's own page into the level. No .enter motion:
+    // the engine measures the page when it starts, so it must not be mid-animation.
+    return (
+      <Suspense fallback={<main aria-busy="true">Chargement du jeu…</main>}>
+        <PortalOut />
+        <PinguGame />
+      </Suspense>
+    )
+  }
+
   if (route.route === 'incidents') {
     return (
       <>
@@ -150,7 +166,7 @@ export default function App() {
       </a>
       <PortalOut />
       <PageNavigation active={route.route} />
-      {route.route !== 'hq' && <AlertBanner />}
+      {route.route !== 'hq' && !route.missionAudit && <AlertBanner />}
       {route.route !== 'ia' && <McpProposals variant="banner" />}
       <main id="main" key={route.route} className="enter">
         <Suspense fallback={<p aria-busy="true">Chargement…</p>}>

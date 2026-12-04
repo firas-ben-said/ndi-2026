@@ -59,7 +59,7 @@ body:has(.esc-page) .topbar a, body:has(.esc-page) .topbar summary, .esc-page .a
 .esc-seg i.on { background: var(--acc); box-shadow: 0 0 8px var(--acc); }
 .esc-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 11px; }
 .esc-mods li { display: flex; justify-content: space-between; gap: 14px; padding: 4px 8px; border-radius: 6px; background: #21151b; border: 1px solid #66443f; }
-.esc-mods em { font-style: normal; color: #ff6a4a; animation: esc-blink 1s infinite; }
+.esc-mods em { font-style: normal; color: #ff8f75; }
 .esc-mods li.current { border-color: #f2c33a; } .esc-mods li.current em { color: #f2c33a; }
 .esc-mods li.restored { border-color: #5dffa0; } .esc-mods li.restored em { color: #5dffa0; animation: none; }
 .esc-threat { text-align: right; }
@@ -121,9 +121,12 @@ body:has(.esc-page) .topbar a, body:has(.esc-page) .topbar summary, .esc-page .a
   .esc-bottom { display: block; }
   .esc-mods { width: 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); font-size: 9px; }
   .esc-mods li { display: block; padding: 3px 1px; text-align: center; overflow-wrap: anywhere; }
-  .esc-mods em, .esc-threat { display: none; }
+  .esc-mods em { display: block; font-size: 8px; line-height: 1.3; }
+  .esc-threat { display: none; }
+  .esc-2d { top: 14px; height: calc(100% - 60px); }
+  .esc-in { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
   .esc-box b { font-size: 20px; } .esc-seg i { width: 16px; }
-  .esc-banner { top: auto; bottom: 60px; font-size: 9px; padding: 3px 8px; }
+  .esc-banner { top: 101px; bottom: auto; font-size: 9px; padding: 3px 8px; }
   .esc-toast { font-size: 20px; }
   .esc-rules, .esc-res { grid-template-columns: repeat(2, 1fr); }
   .esc-glitch { font-size: 1.7rem; }
@@ -139,5 +142,7 @@ body:has(.esc-page) .topbar a, body:has(.esc-page) .topbar summary, .esc-page .a
   .esc-in label { font-size: 0; }
   .esc-in label::after { content: '›'; font-size: 18px; }
   .esc-mods-prev { grid-template-columns: repeat(3, 1fr); }
+  .esc-chips { padding-inline: 10px; gap: 4px; }
+  .esc-chips button { padding-inline: 7px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .esc-game *, .esc-page * { animation: none !important; transition: none !important; } }

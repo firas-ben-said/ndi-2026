@@ -148,3 +148,11 @@ button.ghost:hover { background: rgba(153, 182, 210, .22); }
   .portal-out { position: fixed; inset: 0; z-index: 40; background: #fff; pointer-events: none; animation: portal-out .9s var(--ease) both; }
   @keyframes portal-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 }
+
+/* Data Detective: scans as a reader would send them, flagged rows and excluded scans */
+.dd-scanner { display: flex; flex-wrap: wrap; gap: .5rem; }
+.dd-scans { display: grid; gap: .25rem; padding-left: 1.5rem; margin: 0; }
+.dd-scans li > span { display: inline-flex; gap: .4rem; align-items: center; margin-right: .5rem; }
+.dd-excluded td { text-decoration: line-through; color: var(--muted); }
+.dd-compare { margin: 1rem 0; }
+.detective .verdict .big { font-size: 1.5rem; }
