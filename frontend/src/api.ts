@@ -212,6 +212,30 @@ export type BodyHistoryPoint = {
   risk: BodyRisk
 }
 export type MissionPosition = [number, number]
+export type RobotHazard = 'snake' | 'scorpion' | 'oryx' | 'ostrich' | 'jackal' | 'agama' | 'sandstorm' | 'rockfall' | 'flood' | 'soft-sand'
+export type RobotReceipt = {
+  robot: 'CH2019' | 'QrX16'
+  received_at: string
+  packet: {
+    sequence: number
+    observed_at: string
+    position: MissionPosition
+    reading: { battery_pct: number; signal_dbm: number; water_l: number | null }
+    observation: { kind: RobotHazard; confidence: number | null } | null
+    environment: {
+      air_temp_c: number | null
+      humidity_pct: number | null
+      wind_kmh: number | null
+      visibility_m: number | null
+    } | null
+  }
+}
+export type RobotTelemetry = {
+  devices: Partial<Record<RobotReceipt['robot'], RobotReceipt>>
+  history: RobotReceipt[]
+  observations: RobotReceipt[]
+  server_time: string
+}
 export type MissionSource = 'CH2019' | 'QrX16' | 'wearable'
 export type MissionEvent = {
   id: string
@@ -569,6 +593,7 @@ export const api = {
   ackSos: (id: string) => post<Sos>(`/api/bodyhealth/sos/${encodeURIComponent(id)}/ack`),
 
   hq: () => req<HQSummary>('/api/hq/summary'),
+  robotTelemetry: () => req<RobotTelemetry>('/api/robots/telemetry', { cache: 'no-store' }),
   mission: () => req<MissionView | null>('/api/mission', { cache: 'no-store' }),
   startMission: (scenario: MissionView['scenario'] = 'standard') => post<MissionView>(`/api/mission/start?scenario=${scenario}`),
   pauseMission: (paused: boolean) => post<MissionView>(`/api/mission/pause?paused=${paused}`),

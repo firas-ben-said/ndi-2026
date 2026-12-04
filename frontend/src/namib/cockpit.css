@@ -417,3 +417,28 @@
 .namib-critical-mission::backdrop { background: #27160dcc; }
 .namib-critical-mission h2 { color: #a43224; margin: 0 0 12px; }
 .namib .namib-critical-mission .namib-primary { background: #a43224; }
+
+.namib-journal-empty { padding: 14px 0; color: var(--muted); line-height: 1.55; }
+.namib-timeline { list-style: none; padding: 0; margin: 14px 0 0; }
+.namib-timeline li {
+  display: grid;
+  grid-template-columns: 69px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.namib-timeline li > :first-child { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.namib-timeline p { color: var(--muted); margin: 4px 0; font-size: 13px; }
+.namib-timeline button { min-height: 44px; color: var(--ink); text-decoration: underline; background: transparent; border: 0; padding: 0; text-underline-offset: 3px; }
+.namib-qg-link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; padding: 0 8px; }
+.namib-hazard-alert { display: flex; align-items: center; gap: 8px; padding: 6px 10px; color: #513211; background: #fff1d4; border-top: 1px solid #ddbb7e; }
+.namib-hazard-alert p { flex: 1; margin: 0; font-size: 12px; }
+.namib-hazard-alert span { display: block; }
+.namib-hazard-alert button { min-width: 44px; min-height: 44px; color: inherit; background: #fff9ed; border: 1px solid #c7a875; border-radius: 6px; }
+.namib-wildlife { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.namib-wildlife figure { margin: 0; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.namib-wildlife img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 8px; }
+.namib-wildlife figcaption { font-size: 13px; margin-top: 6px; }
+.namib-wildlife a { display: block; color: var(--muted); font-size: 11px; }
+.namib-sector-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.namib-sector-options .namib-secondary { min-height: 44px; }

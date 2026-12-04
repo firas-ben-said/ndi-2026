@@ -1,3 +1,4 @@
+import type { RobotReceipt } from '../api'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { circle, divIcon, imageOverlay, latLngBounds, map, marker, polyline, tileLayer, type Map, type Marker, type Polyline } from 'leaflet'
 import { camp, canyon, dune, imageryBounds, interpolate, observation, routeProgress, routes, timing, type ActorId, type Coordinate, type MissionTrack } from './mission'
@@ -6,7 +7,7 @@ import { Icon } from './Icon'
 import { GoogleSatelliteMap } from './GoogleSatelliteMap'
 import { GoogleReliefMap, type GoogleReliefControls } from './GoogleReliefMap'
 import type { GoogleMapControls } from './googleMapsLoader'
-import { scoutHazards, type ScoutHazardId } from './scoutHazards'
+import { hazardLabels, scoutHazards, type ScoutHazardId } from './scoutHazards'
 
 import { actorElement, actorNames, actors } from './mapActors'
 const earthUrl = 'https://earth.google.com/web/@-24.50145,15.7995,900a,7500d,35y,0h,0t,0r'
@@ -46,7 +47,10 @@ export type MissionMapProps = {
   roverTarget?: Coordinate
   patrolRadius?: number
   destinationError: boolean
+  gpsFix?: GeolocationPosition
+  focusPoint?: { point: Coordinate; zoom?: number }
   discovered?: ScoutHazardId[]
+  deviceObservations?: RobotReceipt[]
   scoutTrail?: Coordinate[]
   onHazards?: () => void
   onPickDestination?: () => void
@@ -133,7 +137,10 @@ export function MissionMap(props: MissionMapProps) {
     resize.observe(element)
     instance.on('dragstart dblclick', pauseFollow)
     instance.on('click', ({ latlng }) => {
-      if (current.current.picker) current.current.onDestination([latlng.lat, latlng.lng])
+      if (current.current.picker) {
+        const point = latlng.wrap()
+        current.current.onDestination([point.lat, point.lng])
+      }
     })
     const handleTouch = (event: TouchEvent) => {
       if (event.touches.length > 1) pauseFollow()
@@ -315,6 +322,18 @@ export function MissionMap(props: MissionMapProps) {
     return () => { pins.forEach((pin) => pin.remove()) }
   }, [props.discovered])
 
+  useEffect(() => {
+    const instance = leaflet.current
+    if (!instance || !props.deviceObservations) return
+    const pins = props.deviceObservations.slice(0, 12).flatMap(({ packet }) => {
+      if (!packet.observation) return []
+      const title = hazardLabels[packet.observation.kind]
+      return [marker(packet.position, { title, icon: placeIcon(title, 'warning'), zIndexOffset: 630 })
+        .addTo(instance).on('click', () => current.current.onHazards?.())]
+    })
+    return () => pins.forEach((pin) => pin.remove())
+  }, [props.deviceObservations])
+
   const frameRoute = useCallback(() => {
     const instance = leaflet.current
     if (!instance || !container.current) return
@@ -335,6 +354,35 @@ export function MissionMap(props: MissionMapProps) {
   useEffect(() => {
     if (!cameraMoved.current) frameRoute()
   }, [frameRoute])
+
+  useEffect(() => {
+    if (!props.focusPoint) return
+    const { point, zoom } = props.focusPoint
+    const frame = window.requestAnimationFrame(() => {
+      pauseFollow()
+      setGoogleMode(null)
+      setGoogleReady(false)
+      setGoogleError(null)
+      if (zoom !== undefined) leaflet.current?.setView(point, zoom, { animate: false })
+      else leaflet.current?.panTo(point, { animate: false })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [props.focusPoint, pauseFollow])
+
+  useEffect(() => {
+    const instance = leaflet.current
+    if (!instance || !props.gpsFix) return
+    const { latitude, longitude, accuracy } = props.gpsFix.coords
+    const point: Coordinate = [latitude, longitude]
+    const area = circle(point, { radius: accuracy, color: '#245bc1', fillOpacity: 0.1, interactive: false }).addTo(instance)
+    const fix = marker(point, {
+      title: 'Position GPS de cet appareil',
+      icon: placeIcon('GPS de cet appareil', 'destination'),
+      alt: 'Position GPS de cet appareil',
+      zIndexOffset: 700,
+    }).addTo(instance)
+    return () => { area.remove(); fix.remove() }
+  }, [props.gpsFix])
 
   const reliefPicking = Boolean(props.picker && googleMode === 'relief')
   const remoteVisible = googleReady && !reliefPicking

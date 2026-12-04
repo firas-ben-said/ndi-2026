@@ -78,7 +78,7 @@ function search(origin: Coordinate, destination: Coordinate, graph: Edge[], prof
 }
 
 export function planDestination(point: Coordinate, freeExploration = false, origin: Coordinate = camp) {
-  if (!point.every(Number.isFinite) || Math.abs(point[0]) >= 85) return null
+  if (!point.every(Number.isFinite) || Math.abs(point[0]) >= 85 || Math.abs(point[1]) > 180) return null
   if (freeExploration) {
     const meters = distanceMeters(origin, point)
     if (meters < 10) return null

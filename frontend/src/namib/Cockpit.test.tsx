@@ -37,6 +37,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  sessionStorage.removeItem('namib-scout-findings')
+  sessionStorage.removeItem('namib-dismissed-hazards')
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
@@ -197,7 +199,7 @@ it('plays the field mission, records the scout alert and continues on the chosen
 })
 
 it('shares the selected route and exposes both robots in base camp', () => {
-  render(<Cockpit backToCockpit />)
+  render(<Cockpit />)
   fireEvent.click(screen.getByRole('radio', { name: 'Gravel track, 12 minutes' }))
   fireEvent.change(screen.getByRole('combobox', { name: 'Destination' }), { target: { value: 'dune' } })
   expect(screen.getByRole('heading', { name: 'Elim Dune' })).toBeTruthy()
@@ -213,7 +215,6 @@ it('shares the selected route and exposes both robots in base camp', () => {
   click('Back to mission')
   fireEvent.click(screen.getByTitle('Explorer'))
   expect(screen.getByRole('heading', { name: 'Explorer' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Accueil NAMIB' }).getAttribute('href')).toBe('#/accueil')
 })
 
 it('switches basemaps and expands the phone map without changing the mission', () => {
@@ -422,7 +423,7 @@ it.each([scoutHazards[0], scoutHazards[4]])('reports $id once and opens the simu
   act(() => { map.fire('click', { latlng: latLng(hazard.position) }) })
   click('Confirmer l’envoi')
   act(() => { vi.advanceTimersByTime(20_000) })
-  fireEvent.click(screen.getByRole('button', { name: /signalement/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^\d+ signalement/ }))
   expect(screen.getByRole('heading', { name: 'Signalements du robot' })).toBeTruthy()
   expect(screen.getAllByText(hazard.detail)).toHaveLength(1)
 })
@@ -489,4 +490,14 @@ it('scans the remaining route and shows mapped coverage without moving the explo
   expect(coverage.value).toBeGreaterThan(0)
   click('Back to mission')
   expect(screen.getByRole('button', { name: 'Start mission' })).toBeTruthy()
+})
+
+it('opens the journal on the map and can plan past the local trail network', () => {
+  render(<Cockpit />)
+  click('Dunes de Sossusvlei')
+  expect(screen.getByText('Trajet direct simulé. Terrain et dangers non évalués.')).toBeTruthy()
+  const journal = screen.getAllByRole('button', { name: 'Journal de mission' }).at(-1)!
+  fireEvent.click(journal)
+  expect(screen.getByRole('heading', { name: 'Journal de mission' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Interactive expedition map' })).toBeTruthy()
 })
