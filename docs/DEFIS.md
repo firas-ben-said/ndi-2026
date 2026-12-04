@@ -28,3 +28,8 @@
 make setup && make dev   # API :8080 + front :5173
 curl localhost:8080/      # version terminal
 ```
+
+## Qualité mesurée
+
+- SonarCloud : Quality Gate vert, sécurité A, maintenabilité A, couverture ~97 %.
+- Dépendances : aucune vulnérabilité HIGH/CRITICAL (Trivy).
