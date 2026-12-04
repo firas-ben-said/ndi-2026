@@ -12,9 +12,9 @@ services:
     healthCheckPath: /api/health
     autoDeployTrigger: checksPass # redeploy on push to develop once GitHub checks are green
     envVars:
-      # Pages URL, e.g. https://ndi-2026.pages.dev: the proxy keeps the browser's Origin
+      # Pages URL: the proxy keeps the browser's Origin (not a secret)
       - key: NAMIB_MCP_ALLOWED_ORIGINS
-        sync: false
+        value: https://ndi-2026.pages.dev
       - key: NAMIB_MCP_READER_TOKEN
         sync: false
       - key: NAMIB_MCP_OPERATOR_TOKEN
@@ -23,3 +23,9 @@ services:
         sync: false
       - key: OPENWEATHER_API_KEY
         sync: false
+      # uvicorn trusts X-Forwarded-For from these addresses (`*`: real client IPs behind
+      # Render's proxy, but anyone can spoof the header and dodge the per-IP lockouts)
+      - key: FORWARDED_ALLOW_IPS
+        sync: false
+      # VITE_GOOGLE_MAPS_API_KEY is a front build-time key: it belongs to the Pages build
+      # (CI job `pages`), not to this service.
