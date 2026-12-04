@@ -11,3 +11,8 @@ Comment l'équipe applique le Toyota Production System au projet « Seul dans le
 
 - Hook `commit-msg` (`make setup`) : identité Git obligatoire, branches nommées d'après le travail.
 - Dépendances Python verrouillées avec hashes (`make lock`), `npm ci --ignore-scripts`.
+
+## Kaizen : amélioration continue
+
+- Qualité SonarCloud passée de 15/60 (version Go sans tests) à 60/60 : vulnérabilités corrigées, couverture 97 %+.
+- Chaque avertissement Sonar traité à la racine (classification des tests via `sonar-project.properties`).
