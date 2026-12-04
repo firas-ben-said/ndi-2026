@@ -143,6 +143,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Build
         working-directory: frontend
+        env:
+          # Read by Vite at build time (Google map layers); empty = local layers only
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
         run: npm ci --ignore-scripts && npm run build
       - name: Deploy (front + functions/)
         if: env.HAS_TOKEN == 'true'
