@@ -33,3 +33,8 @@ curl localhost:8080/      # version terminal
 
 - SonarCloud : Quality Gate vert, sécurité A, maintenabilité A, couverture ~97 %.
 - Dépendances : aucune vulnérabilité HIGH/CRITICAL (Trivy).
+
+## Sujet national
+
+- Cockpit, alertes, check-list de sortie et télé-assistance vie pour un explorateur seul dans le désert.
+- Capteurs simulés de façon déterministe (`backend/app/simulator.py`).
