@@ -72,17 +72,17 @@ describe('<App />', () => {
     expect(screen.getByRole('link', { name: 'Accueil NAMIB' }).getAttribute('href')).toBe('#/accueil')
   })
 
-  it('opens Cyber Escape from the map and returns from the shared challenge navigation', async () => {
+  it('opens Cyber Escape Challenge from the map and returns from the shared challenge navigation', async () => {
     location.hash = '#/home'
     render(<App />)
-    const challenge = await screen.findByText('Cyber Escape', { selector: 'a' })
+    const challenge = await screen.findByText('Cyber Escape Challenge', { selector: 'a' })
     await act(async () => {
       location.hash = challenge.getAttribute('href')!
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Cyber Escape' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cyber Escape Challenge' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Ouvrir la console/ }))
-    expect(screen.getByRole('dialog', { name: /Cyber Escape/ })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: /Cyber Escape Challenge/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Fermer la console/ }))
     expect(screen.queryByRole('dialog')).toBeNull()
     const cockpit = screen.getByRole('link', { name: 'Carte' })
@@ -121,7 +121,7 @@ describe('<App />', () => {
     ['#/home', 'Sesriem Canyon'],
     ['#/bodyhealth', 'bodyHealth'],
     ['#/hq', 'QG Star Command'],
-    ['#/escape', 'Cyber Escape'],
+    ['#/escape', 'Cyber Escape Challenge'],
     ['#/ia', 'AI Link'],
     ['#/admin/logs', "Journal d'erreurs"],
     ['#/accueil', 'Seul dans le Namib Jamais seul'],

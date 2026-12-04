@@ -54,7 +54,7 @@ export function Cockpit() {
             <br />
             <small className="muted">{r.role}</small>
             {r.id === 'QrX16' && (
-              <div><a className="action-link" href="#/escape">Cyber Escape · Entraînement QrX16</a></div>
+              <div><a className="action-link" href="#/escape">Cyber Escape Challenge · Entraînement QrX16</a></div>
             )}
           </li>
         ))}

@@ -294,7 +294,7 @@ export function EscapeGame({ onClose, onRecord }: Props) {
       className={`esc-game lvl-${status === 'failed' ? 0 : solved}${fx?.tone === 'err' ? ' gfx' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Cyber Escape : console de sécurité QrX16"
+      aria-label="Cyber Escape Challenge : console de sécurité QrX16"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.repeat) void quit()
       }}

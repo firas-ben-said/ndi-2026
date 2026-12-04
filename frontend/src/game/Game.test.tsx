@@ -38,7 +38,7 @@ describe('Pingu game route', () => {
     const click = new MouseEvent('click', { bubbles: true, cancelable: true })
     exit.dispatchEvent(click)
     expect(click.defaultPrevented).toBe(false)
-    const challenge = screen.getByRole('link', { name: 'Cyber Escape' })
+    const challenge = screen.getByRole('link', { name: 'Cyber Escape Challenge' })
     const transfer = new MouseEvent('click', { bubbles: true, cancelable: true })
     challenge.dispatchEvent(transfer)
     expect(transfer.defaultPrevented).toBe(false)

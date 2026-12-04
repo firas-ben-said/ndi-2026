@@ -2,7 +2,7 @@ import './game-navigation.css'
 
 const links = [
   { href: '#/', label: 'Carte' },
-  { href: '#/escape', label: 'Cyber Escape' },
+  { href: '#/escape', label: 'Cyber Escape Challenge' },
   { href: '#/game', label: 'Pingu' },
   { href: '#/detective', label: 'Data Detective' },
 ]

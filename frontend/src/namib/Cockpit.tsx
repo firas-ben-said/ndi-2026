@@ -497,7 +497,7 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
               <button type="button" onClick={() => setGuide('index')}>Guide de terrain</button>
               <button type="button" aria-pressed={soundEnabled} onClick={toggleSound}>Alertes sonores</button>
               <a href="#/hq">Star Command</a>
-              <a href="#/escape">Cyber Escape</a>
+              <a href="#/escape">Cyber Escape Challenge</a>
               <a href="#/ia">Assistant IA</a>
               <a href={demo ? '#/detective/sesriem' : '#/detective'}>Data Detective</a>
               <a href="#/game">Pingu</a>

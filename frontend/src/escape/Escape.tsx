@@ -12,7 +12,7 @@ const MODULES = [
   ['⚛️', 'NOYAU'],
 ] as const
 
-// Défi « Cyber Escape »: the launch card, then the full-screen security console.
+// Défi « Cyber Escape Challenge »: the launch card, then the full-screen security console.
 export function Escape() {
   const [open, setOpen] = useState(false)
   const [record, setRecord] = useState<EscapeRecord | null>(null)
@@ -33,7 +33,7 @@ export function Escape() {
   return (
     <section className="esc-page">
       <div className="esc-top">
-        <h1>Cyber Escape</h1>
+        <h1>Cyber Escape Challenge</h1>
         <span className="esc-chip">{record ? `Record : ${record.score} pts · ${'★'.repeat(record.stars)}` : 'Record : —'}</span>
       </div>
       <div className="esc-launch">
