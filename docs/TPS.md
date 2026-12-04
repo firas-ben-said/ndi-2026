@@ -16,3 +16,8 @@ Comment l'équipe applique le Toyota Production System au projet « Seul dans le
 
 - Qualité SonarCloud passée de 15/60 (version Go sans tests) à 60/60 : vulnérabilités corrigées, couverture 97 %+.
 - Chaque avertissement Sonar traité à la racine (classification des tests via `sonar-project.properties`).
+
+## Heijunka : un rythme régulier
+
+- Petites PR vers `develop`, fusion vers `main` chaque heure.
+- Pas de rush final : la régularité des commits est mesurée.
