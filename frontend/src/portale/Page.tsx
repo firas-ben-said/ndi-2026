@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { markHandoff } from './handoff'
 import { HeroCopy } from './HeroCopy'
 import { loadImages } from './loadImages'
-import { Nav } from './Nav'
 import s from './Page.module.css'
 import { ASSET } from './assets'
 import { Portal, type PortalState } from './Portal'
@@ -24,15 +23,12 @@ const SCRUB = 0.6
 const RISE = 120 // design px the hero copy moves up
 const RISE_SEG = [0.2, 0.8] as const
 const READY_FADE = [0.79, 0.81] as const
-const DARK_AT = 0.76
 const REVEAL_AT = 0.8
 const UNREVEAL_AT = 0.74
 const REDUCED_FADE = [0.3, 0.6] as const
 const TILT_Y = 8
 const TILT_X = 6
 const READY_PARTS = '[data-ready]:not([data-ready="screen"]):not([data-ready="float"]):not([data-ready="img"])'
-
-type Theme = 'light' | 'dark'
 
 function loadIntroFonts(signal: AbortSignal): Promise<void> {
   const fonts = document.fonts
@@ -71,7 +67,6 @@ export function Page({ reduced }: { reduced: boolean }) {
   const state = useRef<PortalState>({ scale: reduced ? 1 : 0, face: reduced ? 1 : 0, flash: 0, p: 0 })
   const counter = useRef({ v: 0 })
   const [photos, setPhotos] = useState<(string | null)[] | null>(null)
-  const [theme, setTheme] = useState<Theme>('light')
 
   const showCount = () => {
     const el = root.current?.querySelector('[data-counter]')
@@ -102,16 +97,10 @@ export function Page({ reduced }: { reduced: boolean }) {
       if (alive) setPhotos(urls)
       else urls.forEach((u) => u && URL.revokeObjectURL(u))
     })
-    // All placeholder links go to « # »: a jump there would rewind the pinned page.
-    const click = (e: MouseEvent) => {
-      if ((e.target as Element | null)?.closest?.('a[href="#"]')) e.preventDefault()
-    }
-    document.addEventListener('click', click)
     return () => {
       alive = false
       ctrl.abort()
       gsap.killTweensOf(count)
-      document.removeEventListener('click', click)
       html.removeAttribute('data-locked')
       history.scrollRestoration = 'auto'
     }
@@ -119,19 +108,16 @@ export function Page({ reduced }: { reduced: boolean }) {
 
   useEffect(() => () => photos?.forEach((u) => u && URL.revokeObjectURL(u)), [photos])
 
-  // Once loaded: the intro (M1), the scroll transition (M3), the second screen (M4), the nav (M5).
+  // Once loaded: the intro (M1), the scroll transition (M3), the second screen (M4).
   useEffect(() => {
     if (!photos) return
     const html = document.documentElement
     const st = state.current
+    const page = root.current!
     const el = main.current!
     const hero = el.querySelector<HTMLElement>('[data-hero]')!
     const ready = el.querySelector<HTMLElement>('[data-ready="screen"]')!
-    const veil = root.current!.querySelector<HTMLElement>('[data-veil]')!
-    let themeNow: Theme = 'light'
-    const toTheme = (t: Theme) => {
-      if (t !== themeNow) setTheme((themeNow = t))
-    }
+    const veil = page.querySelector<HTMLElement>('[data-veil]')!
     const unlock = () => {
       html.removeAttribute('data-locked')
       ScrollTrigger.refresh()
@@ -154,7 +140,7 @@ export function Page({ reduced }: { reduced: boolean }) {
             { opacity: 1, filter: 'blur(0px)', yPercent: 0, duration: 0.7, ease: 'power2.out', stagger: 0.09, clearProps: 'filter,transform' },
             at,
           )
-      const intro = ['[data-intro="nav"]', '[data-intro="badge"]', '[data-intro="headline"]', '[data-intro="buttons"]', '[data-intro="lead"]']
+      const intro = ['[data-intro="badge"]', '[data-intro="headline"]', '[data-intro="buttons"]', '[data-intro="lead"]']
 
       const tl = gsap.timeline()
       if (reduced) {
@@ -170,7 +156,6 @@ export function Page({ reduced }: { reduced: boolean }) {
         tl.to(st, { keyframes: { face: [0, 0.8, 0.15, 1, 0.55, 1] }, duration: 0.45, ease: 'none' }, 1.05)
         tl.to(st, { keyframes: { flash: [0, 1, 0] }, duration: 0.7, ease: 'power1.out' }, 1.05)
         blurIn(tl, '[data-intro="badge"]', 10, 1.1)
-        blurIn(tl, '[data-intro="nav"]', 8, 1.15)
         words(tl, '[data-intro="headline"]', 1.25)
         blurIn(tl, '[data-intro="buttons"]', 10, 1.55)
         blurIn(tl, '[data-intro="lead"]', 10, 1.85)
@@ -233,13 +218,11 @@ export function Page({ reduced }: { reduced: boolean }) {
         if (reduced) {
           const r = seg(p, ...REDUCED_FADE)
           fade(r)
-          toTheme(r >= 1 ? 'dark' : 'light')
           show(r >= 1, p < REDUCED_FADE[0])
           return
         }
         hero.style.transform = `translateY(calc(${+(-RISE * seg(p, ...RISE_SEG)).toFixed(2)} * var(--u)))`
         fade(seg(p, ...READY_FADE))
-        toTheme(p >= DARK_AT ? 'dark' : 'light')
         show(p >= REVEAL_AT, p < UNREVEAL_AT)
       }
       // M6 · leaving for the app: the copy blurs away, the portal opens to white, then the route changes.
@@ -247,7 +230,7 @@ export function Page({ reduced }: { reduced: boolean }) {
       let leaving = false
       const leave = (e: MouseEvent) => {
         const a = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#/"]')
-        if (!a || a.hasAttribute('data-skip-intro') || e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
+        if (!a || e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
         e.preventDefault()
         if (leaving) return
         leaving = true
@@ -256,7 +239,7 @@ export function Page({ reduced }: { reduced: boolean }) {
           location.hash = a.getAttribute('href')!
         }
         const out = gsap.timeline({ onComplete: go })
-        const copy = ['[data-intro="nav"]', '[data-hero] > *', '[data-ready]:not([data-ready="screen"])']
+        const copy = ['[data-hero] > *', '[data-ready]:not([data-ready="screen"])']
         if (reduced) {
           out.to(el, { opacity: 0, duration: 0.3, ease: 'power1.out' })
           return
@@ -267,8 +250,8 @@ export function Page({ reduced }: { reduced: boolean }) {
         out.to(ready, { opacity: 0, duration: 0.3, ease: 'power1.out' }, 0.1)
         out.fromTo(veil, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power1.in' }, 0.7)
       }
-      document.addEventListener('click', leave)
-      self.add(() => () => document.removeEventListener('click', leave))
+      page.addEventListener('click', leave)
+      self.add(() => () => page.removeEventListener('click', leave))
 
       ScrollTrigger.config({ ignoreMobileResize: true })
       gsap.to(proxy, {
@@ -277,14 +260,14 @@ export function Page({ reduced }: { reduced: boolean }) {
         onUpdate: () => apply(proxy.p),
         scrollTrigger: {
           trigger: el,
-          start: 'top top',
+          start: () => `top ${getComputedStyle(el).getPropertyValue('--navbar-height').trim() || '0px'}`,
           end: () => `+=${innerHeight * SCROLL_SCREENS}`,
           pin: true,
           scrub: reduced ? true : SCRUB,
           invalidateOnRefresh: true,
         },
       })
-    }, root.current!)
+    }, page)
     return () => {
       ctx.revert()
       html.removeAttribute('data-locked')
@@ -293,8 +276,6 @@ export function Page({ reduced }: { reduced: boolean }) {
 
   return (
     <div ref={root}>
-      <a href="#/" className={s.skipIntro} data-skip-intro="">Skip to the cockpit</a>
-      <Nav theme={theme} />
       <div>
         <main ref={main} className={s.main}>
           <Preloader hidden={reduced} />

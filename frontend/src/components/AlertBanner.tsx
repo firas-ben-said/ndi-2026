@@ -4,6 +4,7 @@ import { usePoll } from '../usePoll'
 import { alarm } from './alarm'
 
 const loadAlerts = () => api.alerts(true)
+const fromBodyHealth = (alert: Alert) => alert.source === 'bodyHealth'
 
 const ICON: Record<string, string> = {
   heat_stroke: '🌡️',
@@ -14,14 +15,13 @@ const ICON: Record<string, string> = {
   vigilance: '😴',
 }
 
-// Always visible: active alerts, newest first. Each new alert rings and vibrates;
-// a critical one also takes the whole screen until the explorer acknowledges it.
+// The independent BodyHealth simulation contributes to the list without interrupting the active page.
 export function AlertBanner() {
   const { data: alerts, refresh } = usePoll(loadAlerts, 5000)
   const seen = useRef(new Set<number>())
 
   useEffect(() => {
-    const fresh = (alerts ?? []).filter((a) => !seen.current.has(a.id))
+    const fresh = (alerts ?? []).filter((a) => !fromBodyHealth(a) && !seen.current.has(a.id))
     fresh.forEach((a) => seen.current.add(a.id))
     const worst = fresh.find((a) => a.severity === 'critical') ?? fresh.find((a) => a.severity === 'warning') ?? fresh[0]
     if (worst) alarm(worst.severity)
@@ -37,13 +37,13 @@ export function AlertBanner() {
   }
 
   if (!alerts || alerts.length === 0) return null
-  const critical = alerts.find((a) => a.severity === 'critical')
+  const critical = alerts.find((a) => a.severity === 'critical' && !fromBodyHealth(a))
   return (
     <>
       {critical && <CriticalScreen alert={critical} onAck={() => void acknowledge(critical.id)} />}
-      <section className="alerts" aria-label="Alertes actives" aria-live="assertive">
+      <section className="alerts" aria-label="Alertes actives">
         {alerts.map((a) => (
-          <div key={a.id} role="alert" className={`alert alert-${a.severity}`}>
+          <div key={a.id} role={fromBodyHealth(a) ? 'status' : 'alert'} className={`alert alert-${a.severity}`}>
             <span>
               <strong>{a.severity === 'critical' ? '⚠ ' : ''}</strong>
               {a.message} <small>({a.source})</small>

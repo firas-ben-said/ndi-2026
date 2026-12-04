@@ -32,7 +32,7 @@ export function Ready({ card }: { card: string | null }) {
         Pack, water, batteries, weather and vital signs: everything is checked before leaving camp, and HQ is
         notified without a radio call.
       </p>
-      <a className={s.button} href="#/" data-ready="button">
+      <a className={s.button} href="#/map" data-ready="button">
         <span className={`t ${s.small}`}>Enter the cockpit</span>
       </a>
       <p className={`t ${s.scroll}`} data-ready="scroll">

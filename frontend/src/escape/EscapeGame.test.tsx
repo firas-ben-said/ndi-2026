@@ -51,6 +51,8 @@ describe('<EscapeGame />', () => {
     expect(sounds.played).toContain('siren')
     expect(out()).toContain('Le chrono démarre MAINTENANT')
     expect(screen.getByRole('timer').textContent).toBe('5:00')
+    expect(out()).toContain('Code = GXQH42')
+    expect(out()).not.toContain('commencez par')
 
     fireEvent.click(screen.getByRole('button', { name: 'cat message_qg.txt' }))
     await flush()
@@ -216,10 +218,11 @@ describe('<EscapeGame />', () => {
     await tick(1000)
     const signal = pending.mock.calls[0][1]?.signal
     expect(signal?.aborted).toBe(false)
+    const callsBeforeClose = spy.mock.calls.length
     cleanup()
     await tick(10_000)
     expect(signal?.aborted).toBe(true)
-    expect(spy).toHaveBeenCalledTimes(2)
+    expect(spy).toHaveBeenCalledTimes(callsBeforeClose)
   })
 
   it('asks before abandoning a running mission', async () => {

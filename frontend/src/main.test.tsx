@@ -16,19 +16,21 @@ vi.mock('react-dom/client', async (importOriginal) => {
   }
 })
 
-it('boots the mission cockpit in the real application root', async () => {
+it('boots Accueil in the real application root', async () => {
   const parent = document.createElement('div')
   parent.id = 'root'
   document.body.append(parent)
   const previousHash = location.hash
   location.hash = ''
   serveApi()
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
 
   try {
     await act(async () => { await import('./main') })
     const app = within(parent)
-    expect(await app.findByRole('heading', { level: 1, name: 'Cockpit' })).toBeTruthy()
-    expect(app.getByRole('link', { name: 'Cockpit' }).getAttribute('aria-current')).toBe('page')
+    expect(await app.findByRole('heading', { level: 1, name: 'Alone in the Namib Never alone' })).toBeTruthy()
+    expect(app.getByRole('navigation', { name: 'Navigation principale' })).toBeTruthy()
   } finally {
     await act(async () => { mountedRoots.splice(0).forEach((root) => root.unmount()) })
     parent.remove()

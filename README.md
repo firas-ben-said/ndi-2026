@@ -29,14 +29,27 @@ make dev          # API :8080 (auto-reload) + Vite :5173 (proxy /api et /mcp)
 
 Doc interactive de l'API : http://localhost:8080/docs
 
+### Déployer (gratuit) : Render + Cloudflare Pages
+
+- **API sur Render** : *New → Blueprint* sur ce dépôt ; `render.yaml` construit le `Dockerfile`
+  racine (plan free, branche `develop`) et demande les secrets (`NAMIB_*`, `OPENWEATHER_API_KEY`).
+  `NAMIB_MCP_ALLOWED_ORIGINS` = l'URL Pages. Le service s'endort après 15 min sans visite
+  (~30 s de réveil, état en mémoire remis à zéro) : l'ouvrir une minute avant la démo.
+- **Front sur Pages** (projet `ndi-2026`, https://ndi-2026.pages.dev, envoi direct) : `make pages`
+  construit le front et le publie avec `functions/`. Variables du projet (tableau de bord Pages) :
+  `BACKEND` = URL Render (ex. `https://ndi-2026.onrender.com`), et `VITE_GOOGLE_MAPS_API_KEY`
+  dans `frontend/.env.local` au moment du build si besoin. `functions/_middleware.ts` relaie `/api` et `/mcp` vers Render.
+- **Déploiement automatique** : à chaque push sur `develop` (merge de PR), une fois la CI verte, Render se redéploie
+  (`autoDeployTrigger: checksPass`) et le job `pages` de la CI publie le front
+  (secrets GitHub `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`). `make pages` reste possible à la main.
+
 ### Fonds de carte
 
 Le sélecteur de la carte propose le satellite local, les pistes, Google Satellite et **Relief 3D**. Pour activer les deux fonds Google dans l'application, définir `VITE_GOOGLE_MAPS_API_KEY` dans `frontend/.env.local`, puis redémarrer Vite ou reconstruire le frontend. Utiliser une clé Maps JavaScript API autorisée pour l'origine réellement utilisée. Le lien **Earth ↗** ouvre Google Earth dans un nouvel onglet. Les fonds locaux restent utilisables lorsque Google est indisponible.
 
 ## Interface « Portale »
 
-L'app ouvre le cockpit par défaut. L'intro « Portale » reste disponible via **Accueil**
-(`#/accueil`), avec un accès direct au cockpit même pendant le chargement :
+L’app ouvre **Accueil** (`#/accueil`) par défaut. La barre de navigation commune donne accès à la **Carte** (`#/map`) dès le chargement de l’intro « Portale » :
 préchargeur blanc (grand logotype pâle, compteur jusqu'à 100 % calé sur les octets réellement
 téléchargés), la photo du désert grandit depuis le centre, la lumière de la carte de verre
 s'allume en vacillant, puis le titre « Seul dans le Namib / Jamais seul » apparaît mot à mot. Au
@@ -111,7 +124,7 @@ Socle commun :
 | POST | `/api/bodyhealth/sensor` · `/scenario` · `/reset` | bracelet relié ou non, scénarios de démo, retour aux capteurs |
 | POST | `/api/bodyhealth/incidents/{id}/ack` · `/resolve` | « Je vais bien » (stoppe l'escalade de 15 s) · résoudre |
 | GET/POST | `/api/bodyhealth/sos` · POST `/sos/{id}/ack` | journal SOS / SOS manuel vers le QG · acquitter |
-| POST | `/api/escape/games` | Cyber Escape : nouvelle partie d’entraînement (chrono serveur) |
+| POST | `/api/escape/games` | Cyber Escape Challenge : nouvelle partie d’entraînement (chrono serveur) |
 | GET | `/api/escape/games/{id}` · `/files/{nom}?source=` | état de la partie · fichiers des énigmes déverrouillés |
 | POST | `/api/escape/games/{id}/answer` · `/hint` · `/abandon` | réponse vérifiée côté serveur · indice (−15 s) · abandon |
 | GET | `/api/escape/record` | meilleur score |
@@ -127,7 +140,25 @@ Socle commun :
 | **curl-moi ça** | `curl <host>/` affiche le cockpit, les alertes et les prévisions en texte UTF-8 sur 80 colonnes. Aussi `/api/cockpit`, `/api/alerts`, `/api/hq/summary`. `?format=text` pour forcer. |
 | **Un café, deux sucres, trois erreurs dans les logs** | logs JSON (stdout + mémoire), `request_id` partout, composants métier (`alerts`, `checklist`, `vigilance`, `mcp`…), page `#/admin/logs`. |
 | **IA qu'à demander (MCP)** | 10 outils dont `find_safe_window` (créneau de sortie sûr), clés lecteur / opérateur, propositions validées par un clic humain sur le cockpit (aucun outil pour valider), mode jury, bouclier anti-injection, prompts et ressources, activité en direct sur la page `#/ia`. Guide et démo : [docs/MCP.md](docs/MCP.md). |
-| **Cyber Escape** | Page `#/escape` : le robot mule QrX16 est piraté, 5 énigmes dans une console (César, réseau, hameçonnage, secret dans le code source, binaire ASCII) pour le reconstruire en 3D avant le coup de chaleur. Réponses, chrono et score vérifiés par `app/escape.py`. Guide : [docs/CYBER_ESCAPE.md](docs/CYBER_ESCAPE.md). |
+| **Cyber Escape Challenge** | Page `#/escape` : le robot mule QrX16 est piraté, 5 énigmes dans une console (César, réseau, hameçonnage, secret dans le code source, binaire ASCII) pour le reconstruire en 3D avant le coup de chaleur. Réponses, chrono et score vérifiés par `app/escape.py`. Guide : [docs/CYBER_ESCAPE.md](docs/CYBER_ESCAPE.md). |
+| **Pingu prend la page** (Kernel Panic Systems) | Page `#/game` : les balises de la page (`<header>`, `<p>`, `<button>`, `<footer>`…) deviennent plateformes, ressorts et obstacles, Pingu descend jusqu'au pied de page. Moteur repris de `pingu-takes-the-page` dans `frontend/src/game/vendor/` (code tiers, exclu de Sonar), page dans `frontend/src/game/Game.tsx`. |
 
 Avant de commencer : [REGLES_EQUIPE.md](REGLES_EQUIPE.md) (règles de la nuit), puis
 [CONTRIBUTING.md](CONTRIBUTING.md) (comment coder et tester).
+
+### Brancher un robot de laboratoire
+
+Configurez `NAMIB_CH2019_TOKEN` ou `NAMIB_QRX16_TOKEN` dans l’environnement du serveur, avec un secret distinct d’au moins 24 caractères par appareil. Envoyez les paquets à `POST /api/robots/{robot}/telemetry` avec `Authorization: Bearer <secret>`. Le schéma et les codes HTTP sont visibles dans `/docs`. Exemple de paquet, avec `observed_at` à remplacer par l'heure UTC de la mesure.
+
+```json
+{
+  "sequence": 1,
+  "observed_at": "2026-12-04T05:00:00Z",
+  "position": [-24.5, 15.8],
+  "reading": { "battery_pct": 84, "signal_dbm": -63, "water_l": null },
+  "observation": { "kind": "oryx", "confidence": 0.83 },
+  "environment": { "air_temp_c": 38, "wind_kmh": 24, "humidity_pct": 19, "visibility_m": 2500 }
+}
+```
+
+L'appareil incrémente sa séquence à chaque mesure. Un rejeu identique de la dernière mesure renvoie le même reçu. Les mesures hors ordre, futures ou vieilles de plus de deux minutes sont rejetées. Pour terminer un épisode de détection, envoyez une mesure avec `observation: null`. L'observation peut provenir d'un classificateur indépendant ou d'un capteur configuré par l'équipe. Le navigateur lit les derniers reçus via `GET /api/robots/telemetry`. Cette lecture est publique sur l'instance de démonstration. Réservez l'envoi à des robots de laboratoire et aux coordonnées prévues pour la démo. L'historique de 120 paquets est conservé en mémoire. Le chemin de simulation partagé et ces paquets ont des sources distinctes. Le GPS du téléphone reste dans le navigateur.

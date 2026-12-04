@@ -182,9 +182,18 @@ export function EscapeGame({ onClose, onRecord }: Props) {
       const g = await api.escapeStart()
       gameRef.current = null
       apply(g)
-      setLines(shown([...BOOT, { text: '' }, ...objectiveLines(g), { text: '  (commencez par :  cat message_qg.txt)', cls: 'dim' }]))
+      setLines(shown([...BOOT, { text: '' }, ...objectiveLines(g)]))
       setPhase('play')
       setTimeout(() => cmd.current?.focus({ preventScroll: true }), 0)
+      if (g.status === 'play' && g.solved === 0) {
+        void api.escapeFile(g.id, 'message_qg.txt').then(({ content }) => {
+          if (gameRef.current?.id === g.id && gameRef.current.solved === 0) print([{ text: content, cls: 'file' }])
+        }, () => {
+          if (gameRef.current?.id === g.id && gameRef.current.solved === 0) {
+            print([{ text: 'Message du QG indisponible. Réessayez avec le raccourci du fichier.', cls: 'err' }])
+          }
+        })
+      }
     } catch (e) {
       setError((e as Error).message)
       setPhase('intro')
@@ -285,7 +294,7 @@ export function EscapeGame({ onClose, onRecord }: Props) {
       className={`esc-game lvl-${status === 'failed' ? 0 : solved}${fx?.tone === 'err' ? ' gfx' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Cyber Escape : console de sécurité QrX16"
+      aria-label="Cyber Escape Challenge : console de sécurité QrX16"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !e.repeat) void quit()
       }}
@@ -388,6 +397,8 @@ export function EscapeGame({ onClose, onRecord }: Props) {
           <label htmlFor="esc-cmd">ingé@qrx16:~$</label>
           <input
             id="esc-cmd"
+            aria-label="Commande de la simulation"
+            placeholder="Saisir une commande"
             ref={cmd}
             value={input}
             disabled={!playing}

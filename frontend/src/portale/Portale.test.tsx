@@ -27,7 +27,6 @@ const media = (matches: Record<string, boolean>) =>
 const trigger = () => ScrollTrigger.getAll()[0]
 const scrub = (p: number) => act(() => void trigger().animation!.progress(p))
 const ready = () => document.querySelector<HTMLElement>('[data-ready="screen"]')!
-const nav = () => document.querySelector<HTMLElement>('[data-intro="nav"]')!
 // jsdom lays nothing out: give elements a desktop size so the portal maths runs.
 const SIZES = { offsetWidth: 1440, offsetHeight: 900, offsetLeft: -86, offsetTop: -500 }
 function layout(on: boolean) {
@@ -96,7 +95,6 @@ describe('<Portale />', () => {
     stubFonts(() => new Promise(() => {}))
     render(<Portale />)
     fireEvent.load(fontStylesheet()!)
-    expect(screen.getByRole('link', { name: 'Skip to the cockpit' }).getAttribute('href')).toBe('#/')
     await introDone()
     expect(fontStylesheet()).toBeNull()
   })
@@ -116,17 +114,15 @@ describe('<Portale />', () => {
     render(<Portale />)
     expect(html.hasAttribute('data-locked')).toBe(true)
     expect(screen.getByRole('progressbar').textContent).toMatch(/^\d\d%$/)
-    expect(nav().style.opacity).toBe('')
     await introDone()
     expect(screen.getByRole('progressbar').textContent).toBe('100%')
-    expect(nav().style.opacity).toBe('1')
     expect(document.querySelector('[data-layer="media"] > div:first-child img')!.getAttribute('src')).toBe('blob:desert')
     expect(screen.getByRole('heading', { level: 1, name: 'Alone in the Namib Never alone' })).toBeTruthy()
     expect(document.querySelectorAll('[data-intro="headline"] [data-word]')).toHaveLength(6)
     await waitFor(() => expect(document.querySelector<HTMLElement>('[data-layer="media"] > div:last-child')!.style.transform).toMatch(/^matrix3d/))
   })
 
-  it('opens the portal on scroll: copy rises, second screen and dark nav, then back', async () => {
+  it('opens the portal on scroll: copy rises, second screen, then back', async () => {
     render(<Portale />)
     await introDone()
     const hero = document.querySelector<HTMLElement>('[data-hero]')!
@@ -134,30 +130,21 @@ describe('<Portale />', () => {
     await scrub(0.5)
     expect(hero.style.transform).toContain('translateY(calc(-60 * var(--u)))')
     expect(ready().style.visibility).toBe('hidden')
-    expect(nav().dataset.theme).toBe('light')
-    expect(screen.getByRole('link', { name: 'Mission' }).getAttribute('aria-current')).toBe('true')
 
     await scrub(0.9)
     expect(ready().style.opacity).toBe('1')
     expect(ready().style.visibility).toBe('visible')
-    expect(nav().dataset.theme).toBe('dark')
-    expect(screen.getByRole('link', { name: 'Copilot' }).getAttribute('aria-current')).toBe('true')
     expect(screen.getByRole('heading', { level: 2, name: 'Everything is ready before you leave' })).toBeTruthy()
 
     fireEvent.pointerMove(window, { clientX: 10, clientY: 10 }) // the card tilts towards the pointer
     await scrub(0.6)
-    expect(nav().dataset.theme).toBe('light')
     expect(ready().style.visibility).toBe('hidden')
   })
 
-  it('keeps placeholder links from rewinding the page, but lets real routes through', async () => {
+  it('sends both landing calls to action to the expedition map', () => {
     render(<Portale />)
-    const logo = screen.getByRole('link', { name: 'Portale, home' })
-    expect(fireEvent.click(logo)).toBe(false) // default prevented
     const cockpit = screen.getAllByRole('link', { name: 'Enter the cockpit' })
-    expect(cockpit.map((a) => a.getAttribute('href'))).toEqual(['#/', '#/'])
-    expect(fireEvent.click(screen.getByRole('link', { name: 'Health' }))).toBe(true)
-    await introDone()
+    expect(cockpit.map((link) => link.getAttribute('href'))).toEqual(['#/map', '#/map'])
   })
 
   it('leaves for the app through the portal: copy blurs out, white veil, then the route', async () => {
@@ -168,7 +155,7 @@ describe('<Portale />', () => {
     const [cockpit] = screen.getAllByRole('link', { name: 'Enter the cockpit' })
     expect(fireEvent.click(cockpit)).toBe(false) // the timeline navigates, not the browser
     expect(fireEvent.click(cockpit)).toBe(false) // a second click does not restart it
-    await waitFor(() => expect(location.hash).toBe('#/'))
+    await waitFor(() => expect(location.hash).toBe('#/map'))
     expect(document.querySelector<HTMLElement>('[data-veil]')!.style.opacity).toBe('1')
     expect(takeHandoff()).toBe(true)
     expect(takeHandoff()).toBe(false) // only the first page after the landing fades the white
@@ -179,11 +166,12 @@ describe('<Portale />', () => {
     location.hash = ''
     render(<Portale />)
     await introDone()
-    const sante = screen.getByRole('link', { name: 'Health' })
-    expect(fireEvent.click(sante, { ctrlKey: true })).toBe(true) // new tab: the browser handles it
-    expect(fireEvent.click(sante)).toBe(false)
-    await waitFor(() => expect(location.hash).toBe('#/bodyhealth'))
+    const [cockpit] = screen.getAllByRole('link', { name: 'Enter the cockpit' })
+    expect(fireEvent.click(cockpit, { ctrlKey: true })).toBe(true) // new tab: the browser handles it
+    expect(fireEvent.click(cockpit)).toBe(false)
+    await waitFor(() => expect(location.hash).toBe('#/map'))
   })
+
 
   it('still plays the intro when the photos fail', async () => {
     load.urls = [null, null]
@@ -221,9 +209,7 @@ describe('<Portale />', () => {
 
     await scrub(0.45)
     expect(Number(ready().style.opacity)).toBeCloseTo(0.5)
-    expect(nav().dataset.theme).toBe('light')
     await scrub(0.7)
-    expect(nav().dataset.theme).toBe('dark')
     await scrub(0.1)
     expect(ready().style.visibility).toBe('hidden')
     expect(document.querySelector<HTMLElement>('[data-hero]')!.style.transform).toBe('')

@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { camp, observation, routeProgress, routes, type ActorId } from './mission'
+import { camp, observation, routeProgress, routes, type ActorId, type Coordinate } from './mission'
 import type { MissionMapProps } from './MissionMap'
 import { actorElement, actorNames, actors } from './mapActors'
 import { scoutHazards } from './scoutHazards'
@@ -8,14 +8,15 @@ import { authFailureEvent, latLng, loadMaps, type GoogleMapControls } from './go
 
 type Props = MissionMapProps & {
   apiKey: string
-  following: boolean
+  following: ActorId | null
+  recordedTrail?: Coordinate[][]
   onManualCamera: () => void
   onReady: () => void
   onUnavailable: () => void
 }
 
 type Overlays = {
-  traveled: google.maps.Polyline
+  traveled: google.maps.Polyline[]
   remaining: google.maps.Polyline
   alternate: google.maps.Polyline
   scanned: google.maps.Polyline
@@ -101,7 +102,7 @@ export const GoogleSatelliteMap = forwardRef<GoogleMapControls, Props>(function 
       }
 
       overlays.current = {
-        traveled: new google.maps.Polyline({ map, strokeColor: '#28533c', strokeWeight: 5, clickable: false }),
+        traveled: [new google.maps.Polyline({ map, strokeColor: '#28533c', strokeWeight: 5, clickable: false })],
         remaining: new google.maps.Polyline({ map, strokeColor: '#216dff', strokeWeight: 6, clickable: false }),
         alternate: new google.maps.Polyline({
           map, strokeOpacity: 0, clickable: false,
@@ -156,7 +157,7 @@ export const GoogleSatelliteMap = forwardRef<GoogleMapControls, Props>(function 
       const items = overlays.current
       if (items) {
         const { traveled, remaining, alternate, scanned, tracks, patrol, actors, destination, roverTarget, scout, hazards } = items
-        for (const layer of [traveled, remaining, alternate, scanned, patrol, ...tracks]) layer.setMap(null)
+        for (const layer of [...traveled, remaining, alternate, scanned, patrol, ...tracks]) layer.setMap(null)
         for (const pin of [...actors.values(), destination, roverTarget, scout, ...hazards]) pin.map = null
       }
       if (map) google.maps.event.clearInstanceListeners(map)
@@ -172,7 +173,13 @@ export const GoogleSatelliteMap = forwardRef<GoogleMapControls, Props>(function 
     if (!ready || !map || !items) return
     const { traveled, remaining } = routeProgress(props.route, props.elapsed)
     const alternate = props.alternateVisible ? routeProgress('gravel-track', props.elapsed).remaining : props.comparisonTrack?.points ?? []
-    items.traveled.setPath(traveled.map(latLng))
+    const segments = props.recordedTrail ?? [traveled]
+    segments.forEach((segment, index) => {
+      const line = items.traveled[index] ?? new google.maps.Polyline({ map, strokeColor: '#28533c', strokeWeight: 5, clickable: false })
+      items.traveled[index] = line
+      line.setPath(segment.map(latLng))
+    })
+    for (const line of items.traveled.splice(segments.length)) line.setMap(null)
     items.remaining.setPath(remaining.map(latLng))
     items.alternate.setPath(alternate.map(latLng))
     items.scanned.setPath((props.scoutTrail ?? []).map(latLng))
@@ -181,6 +188,9 @@ export const GoogleSatelliteMap = forwardRef<GoogleMapControls, Props>(function 
       marker.position = latLng(props.positions[id])
       if (marker.map !== map) marker.map = map
       marker.classList.toggle('namib-actor-selected', props.selectedActor === id)
+      const staleAge = props.staleAgeSeconds?.[id]
+      marker.classList.toggle('namib-actor-stale', staleAge !== undefined)
+      marker.title = staleAge === undefined ? actorNames[id] : `${actorNames[id]} · Dernière position il y a ${staleAge} s`
     }
     for (const [marker, position] of [
       [items.destination, props.destinationPin],
@@ -197,7 +207,8 @@ export const GoogleSatelliteMap = forwardRef<GoogleMapControls, Props>(function 
     items.patrol.setRadius(props.patrolRadius ?? 0)
     items.patrol.setVisible(Boolean(props.patrolRadius))
     if (props.following && props.canFollow) {
-      const position = latLng(props.positions.explorer)
+      manuallyMoved.current = true
+      const position = latLng(props.positions[props.following])
       const center = map.getCenter()
       if (!center?.equals(position)) map.setCenter(position)
     }

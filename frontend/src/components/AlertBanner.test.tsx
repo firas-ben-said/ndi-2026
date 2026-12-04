@@ -82,6 +82,15 @@ describe('<AlertBanner />', () => {
     await waitFor(() => expect((input as HTMLInputElement).disabled).toBe(false))
     input.focus()
 
+    const bodyHealth = alert(8, { source: 'bodyHealth', message: 'Simulation BodyHealth' })
+    active = [bodyHealth]
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(banner().getByRole('status').textContent).toContain(bodyHealth.message)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(document.activeElement).toBe(input)
+    fireEvent.input(input, { target: { value: 'help' } })
+    expect((input as HTMLInputElement).value).toBe('help')
+
     active = [critical]
     await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
     const dialog = await screen.findByRole('alertdialog', { name: critical.message })
