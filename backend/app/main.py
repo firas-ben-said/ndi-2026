@@ -19,6 +19,7 @@ from app import (
     bodyhealth_care,
     checklist,
     cockpit,
+    detective,
     escape,
     hq,
     incidents,
@@ -30,6 +31,7 @@ from app import (
 )
 from app.bodyguard.api.routes import health as bodyguard_v1
 from app.deps import Clock
+from app.detective_journal import DecisionJournal
 from app.logs import Logger, LogStore
 from app.simulator import Simulator
 
@@ -63,6 +65,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             yield
         finally:
             tasks.cancel_scope.cancel()
+            app.state.detective.close()
 
 
 def create_app(
@@ -71,6 +74,7 @@ def create_app(
     clock: Clock = utc_now,
     sim: Simulator | None = None,
     web_dir: Path = WEB_DIR,
+    detective_db: str = ":memory:",
 ) -> FastAPI:
     app = FastAPI(title="NDI 2026 — assistant de l'explorateur", version="0.1.0", lifespan=lifespan)
     app.state.log = logger or Logger(LogStore())
@@ -83,6 +87,7 @@ def create_app(
     app.state.incidents = incidents.NamibStore()
     app.state.care = bodyhealth_care.CareStore()
     app.state.wearable = bodyhealth.WearableStore(app.state.care)
+    app.state.detective = DecisionJournal(detective_db)
     app.state.escape = escape.EscapeStore()
     app.state.started = time.monotonic()
 
@@ -93,6 +98,7 @@ def create_app(
         cockpit,
         alerts,
         checklist,
+        detective,
         vigilance,
         bodyhealth,
         bodyguard_v1,
