@@ -414,7 +414,7 @@ it('lets a phone user choose an off-track point and send a rover to the same des
   expect(screen.getByText('En route')).toBeTruthy()
 })
 
-it.each([scoutHazards[0], scoutHazards[4]])('reports $id once and opens the simulated observation details', (hazard) => {
+it.each(scoutHazards.filter(({ id }) => ['soft-sand', 'rockfall', 'flood-wash', 'oryx', 'sandstorm'].includes(id)))('reports $id once and opens the simulated observation details', (hazard) => {
   const setView = vi.spyOn(LeafletMap.prototype, 'setView')
   render(<Cockpit />)
   const map = setView.mock.contexts[0] as LeafletMap
