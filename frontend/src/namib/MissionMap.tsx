@@ -519,9 +519,9 @@ export function MissionMap(props: MissionMapProps) {
           <Icon name={expanded ? 'collapse' : 'expand'} />
         </button>
       </div>
-      {Boolean(props.discovered?.length) && (
-        <button type="button" className="namib-scout-reports" lang="fr" onClick={props.onHazards}>
-          <Icon name="alert" size={17} /> {props.discovered?.length} {props.discovered?.length === 1 ? 'signalement' : 'signalements'}
+      {props.onHazards && (
+        <button type="button" className="namib-hazard-launch" lang="fr" onClick={props.onHazards}>
+          <Icon name="alert" size={17} /> Faune et dangers
         </button>
       )}
       <div className="namib-map-legend" aria-label="Route legend">

@@ -215,7 +215,11 @@ it('plays the field mission, records the scout alert and continues on the chosen
   click('Start mission')
   act(() => { vi.advanceTimersByTime(timing.observation) })
 
-    expect(await screen.findByRole('link', { name: 'Open incident review · inc-001' })).toBeTruthy()
+  click('Faune et dangers')
+  expect(screen.getByText('Serpent possible')).toBeTruthy()
+  expect(screen.getByText('CH2019 · Observation simulée à vérifier.')).toBeTruthy()
+  click('Voir les preuves')
+  expect(await screen.findByRole('link', { name: 'Open incident review · inc-001' })).toBeTruthy()
   click('Preview alternate route')
   expect(screen.getByRole('heading', { name: 'Preview alternate route' })).toBeTruthy()
   expect(screen.getByText('Alternate', { exact: true })).toBeTruthy()
@@ -445,6 +449,35 @@ it('lets a phone user choose an off-track point and send a rover to the same des
   expect(screen.getByText('En route')).toBeTruthy()
 })
 
+it('opens the hazard sheet before a sighting and retains a received observation after dismissal', async () => {
+  const receipt: RobotReceipt = {
+    robot: 'CH2019', received_at: '2026-12-04T05:00:00Z',
+    packet: {
+      sequence: 7, observed_at: '2026-12-04T05:00:00Z', position: canyon,
+      reading: { battery_pct: 74, signal_dbm: -63, water_l: null },
+      observation: { kind: 'rockfall', confidence: 0.7 }, environment: null,
+    },
+  }
+  const feed: RobotTelemetry = {
+    devices: {}, history: [], observations: [], server_time: receipt.received_at, freshness_seconds: 10,
+  }
+  mockFetch((url) => ({ body: url === '/api/robots/telemetry' ? feed : null }))
+
+  render(<Cockpit />)
+  click('Faune et dangers')
+  expect(screen.getByText('Aucun signalement pour le moment.')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Photos de référence' })).toBeTruthy()
+
+  feed.observations = [receipt]
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+  click('Acquitter ce signalement')
+  expect(screen.queryByRole('button', { name: 'Acquitter ce signalement' })).toBeNull()
+  click('Back to mission')
+  click('Faune et dangers')
+  expect(screen.getByText('CH2019 · Signalement reçu à vérifier.')).toBeTruthy()
+  click('Voir sur la carte')
+})
+
 it.each(scoutHazards.filter(({ id }) => ['soft-sand', 'rockfall', 'flood-wash', 'oryx', 'sandstorm'].includes(id)))('reports $id once and opens the simulated observation details', (hazard) => {
   const setView = vi.spyOn(LeafletMap.prototype, 'setView')
   render(<Cockpit />)
@@ -454,7 +487,7 @@ it.each(scoutHazards.filter(({ id }) => ['soft-sand', 'rockfall', 'flood-wash', 
   act(() => { map.fire('click', { latlng: latLng(hazard.position) }) })
   click('Confirmer l’envoi')
   act(() => { vi.advanceTimersByTime(20_000) })
-  fireEvent.click(screen.getByRole('button', { name: /^\d+ signalement/ }))
+  click('Faune et dangers')
   expect(screen.getByRole('heading', { name: 'Signalements du robot' })).toBeTruthy()
   expect(screen.getAllByText(hazard.detail)).toHaveLength(1)
 })
