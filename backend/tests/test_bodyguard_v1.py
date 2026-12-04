@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from app.bodyguard.core.repository import InMemoryStateRepository
 from app.bodyguard.data.anatomy_catalog import ANATOMY_BY_KEY, ANATOMY_STRUCTURES, is_valid_structure
 from app.bodyguard.data.incidents import INCIDENTS
 from app.bodyguard.services import weather_service
@@ -200,6 +201,19 @@ def test_random_scenarios_and_auto_simulation_engine(client, clock):
 
     v, r, sc = _live_jitter(Vitals(75, 36.8, 80, 98, "marche"), 18, 70)
     assert 35 <= v.heart_rate_bpm <= 210 and 8 <= r <= 44 and 0 <= sc <= 100
+
+
+def test_background_scenarios_require_opt_in_at_startup(monkeypatch, clock):
+    monkeypatch.delenv("BODYGUARD_AUTO_SIM", raising=False)
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
+    repo = InMemoryStateRepository()
+    assert repo.maybe_advance_auto_simulation(clock()) is None
+    assert repo.maybe_advance_auto_simulation(clock() + timedelta(minutes=2)) is None
+
+    monkeypatch.setenv("BODYGUARD_AUTO_SIM", "1")
+    enabled = InMemoryStateRepository()
+    assert enabled.maybe_advance_auto_simulation(clock()) is None
+    assert enabled.maybe_advance_auto_simulation(clock() + timedelta(seconds=25)) is not None
 
 
 def test_weather_openweathermap_open_meteo_and_offline_fallback(client, monkeypatch, logger):

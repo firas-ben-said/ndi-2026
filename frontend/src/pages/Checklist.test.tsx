@@ -13,9 +13,9 @@ describe('<Checklist />', () => {
     serveApi({ 'POST /api/tasks/done': () => ({ body: { ...tasks[0], due: false } }) })
     render(<Checklist />)
     expect(await screen.findByText("Vérifier les réserves d'eau")).toBeTruthy()
-    expect(screen.getByText('(1 à faire)')).toBeTruthy()
+    expect(screen.getByText('1 à faire')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: "Fait : Vérifier les réserves d'eau" }))
-    expect(await screen.findByText('(0 à faire)')).toBeTruthy()
+    expect(await screen.findByText('0 à faire')).toBeTruthy()
     expect(screen.getAllByLabelText('terminé')).toHaveLength(2)
   })
 

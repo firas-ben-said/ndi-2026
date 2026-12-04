@@ -1,10 +1,10 @@
-# Défi Cyber Escape — « QrX16 sous attaque »
+# Défi Cyber Escape Challenge — « QrX16 sous attaque »
 
 En pleine mission, un virus prend le contrôle du robot mule **QrX16**, qui transporte l'explorateur.
 Ses 5 modules tombent. Le joueur, seul ingénieur sécurité en ligne, a **5 minutes** avant le coup de
 chaleur de l'explorateur pour reconstruire le robot, pièce par pièce, depuis une console.
 
-Depuis le cockpit, ouvrez **Cyber Escape · Entraînement QrX16** sur la carte du robot. La page est aussi disponible dans l’onglet **Escape** (`#/escape`). Backend : `backend/app/escape.py`. Front : `frontend/src/escape/`.
+Depuis le cockpit, ouvrez **Cyber Escape Challenge · Entraînement QrX16** sur la carte du robot. La page est aussi disponible dans le menu **Plus → Cyber Escape Challenge** (`#/escape`). Backend : `backend/app/escape.py`. Front : `frontend/src/escape/`.
 
 ## Les 5 énigmes, dans l'ordre
 

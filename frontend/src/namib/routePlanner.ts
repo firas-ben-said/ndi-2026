@@ -77,17 +77,29 @@ function search(origin: Coordinate, destination: Coordinate, graph: Edge[], prof
   return null
 }
 
-export function planDestination(point: Coordinate, freeExploration = false, origin: Coordinate = camp) {
-  if (!point.every(Number.isFinite) || Math.abs(point[0]) >= 85) return null
-  if (freeExploration) {
-    const meters = distanceMeters(origin, point)
-    if (meters < 10) return null
-    return {
-      position: point,
-      offset: 0,
-      options: [{ profile: 'off-track' as const, track: makeTrack([origin, point]), minutes: meters * 60 / 3000, meters, exposedMeters: 0 }],
-    }
+function validPoint(point: Coordinate) {
+  return point.every(Number.isFinite) && Math.abs(point[0]) < 85 && Math.abs(point[1]) <= 180
+}
+
+export function planCustomTrack(waypoints: Coordinate[], origin: Coordinate = camp) {
+  const destination = waypoints.at(-1)
+  if (!destination || !validPoint(origin) || waypoints.some((point) => !validPoint(point))) return null
+
+  const points = [origin, ...waypoints]
+  const legs = waypoints.map((point, index) => distanceMeters(points[index], point))
+  if (legs.some((length) => length < 10)) return null
+  const meters = legs.reduce((total, length) => total + length, 0)
+
+  return {
+    position: destination,
+    offset: 0,
+    options: [{ profile: 'off-track' as const, track: makeTrack(points), minutes: meters * 60 / 3000, meters, exposedMeters: 0 }],
   }
+}
+
+export function planDestination(point: Coordinate, freeExploration = false, origin: Coordinate = camp) {
+  if (!validPoint(point)) return null
+  if (freeExploration) return planCustomTrack([point], origin)
   const departure = snap(origin, edges)
   if (departure.offset > maxSnapMeters) return null
   const fromGraph = splitEdge(edges, departure)

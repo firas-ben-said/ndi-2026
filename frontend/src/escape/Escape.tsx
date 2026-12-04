@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api, type EscapeRecord } from '../api'
 import { EscapeGame } from './EscapeGame'
 import './escape.css'
@@ -11,7 +12,7 @@ const MODULES = [
   ['⚛️', 'NOYAU'],
 ] as const
 
-// Défi « Cyber Escape »: the launch card, then the full-screen security console.
+// Défi « Cyber Escape Challenge »: the launch card, then the full-screen security console.
 export function Escape() {
   const [open, setOpen] = useState(false)
   const [record, setRecord] = useState<EscapeRecord | null>(null)
@@ -31,9 +32,8 @@ export function Escape() {
 
   return (
     <section className="esc-page">
-      <a className="action-link" href="#/">⟵ Retour au cockpit</a>
       <div className="esc-top">
-        <h1>Cyber Escape</h1>
+        <h1>Cyber Escape Challenge</h1>
         <span className="esc-chip">{record ? `Record : ${record.score} pts · ${'★'.repeat(record.stars)}` : 'Record : —'}</span>
       </div>
       <div className="esc-launch">
@@ -57,7 +57,7 @@ export function Escape() {
           ▶ Ouvrir la console de sécurité
         </button>
       </div>
-      {open && <EscapeGame onClose={closeConsole} onRecord={updateRecord} />}
+      {open && createPortal(<EscapeGame onClose={closeConsole} onRecord={updateRecord} />, document.body)}
     </section>
   )
 }

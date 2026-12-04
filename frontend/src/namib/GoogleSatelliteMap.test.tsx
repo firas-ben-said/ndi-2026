@@ -73,7 +73,7 @@ function testProps() {
     selectedActor: null, alternateVisible: false, positions: actorPositions('access-road', 0, false),
     picker: 'track', destinationError: false, onDestination: vi.fn(), onActor: vi.fn(), onObservation: vi.fn(),
   }
-  const shared = { apiKey: 'test', following: false, onManualCamera: vi.fn(), onReady: vi.fn(), onUnavailable: vi.fn() }
+  const shared = { apiKey: 'test', following: null, onManualCamera: vi.fn(), onReady: vi.fn(), onUnavailable: vi.fn() }
   return { ...props, ...shared }
 }
 
@@ -120,11 +120,11 @@ it('controls the camera and keeps overlays in sync across route and patrol chang
   const path = makeTrack([camp, canyon])
   const positions = actorPositions('access-road', 1000, true)
   const onHazards = vi.fn()
-  const scenario = { ...props, route: path, positions, following: true, reported: true,
+  const scenario = { ...props, route: path, positions, following: 'QrX16' as const, reported: true,
     selectedActor: 'explorer' as const, alternateVisible: true, destinationPin: canyon,
     roverTarget: camp, patrolRadius: 100, discovered: [scoutHazards[0].id], onHazards }
   rerender(<GoogleSatelliteMap {...scenario} ref={controls} />)
-  expect(map.setCenter).toHaveBeenCalledWith({ lat: positions.explorer[0], lng: positions.explorer[1] })
+  expect(map.setCenter).toHaveBeenCalledWith({ lat: positions.QrX16[0], lng: positions.QrX16[1] })
   sdk.center.equals.mockReturnValue(true)
   rerender(<GoogleSatelliteMap {...scenario} alternateVisible={false} comparisonTrack={path} ref={controls} />)
   expect(map.setCenter).toHaveBeenCalledOnce()
@@ -136,6 +136,13 @@ it('controls the camera and keeps overlays in sync across route and patrol chang
   expect(sdk.layers[2].setPath).toHaveBeenLastCalledWith(path.points.map(([lat, lng]) => ({ lat, lng })))
   expect(sdk.patrol.setRadius).toHaveBeenLastCalledWith(100)
   expect(sdk.patrol.setVisible).toHaveBeenLastCalledWith(true)
+  const recordedTrail = [[camp, observation.position], [positions.QrX16, canyon]]
+  rerender(<GoogleSatelliteMap {...scenario} recordedTrail={recordedTrail} ref={controls} />)
+  expect(sdk.layers[0].setPath).toHaveBeenLastCalledWith(recordedTrail[0].map(([lat, lng]) => ({ lat, lng })))
+  const recoveredTrail = sdk.layers.at(-1)
+  expect(recoveredTrail?.setPath).toHaveBeenLastCalledWith(recordedTrail[1].map(([lat, lng]) => ({ lat, lng })))
+  rerender(<GoogleSatelliteMap {...scenario} ref={controls} />)
+  expect(recoveredTrail?.setMap).toHaveBeenLastCalledWith(null)
   expect(sdk.pins.find(({ options }) => options.title === 'Destination')?.position).toEqual({ lat: canyon[0], lng: canyon[1] })
   const sighting = sdk.pins.find(({ options }) => options.title === 'Scout observation')
   expect(sighting?.position).toEqual({ lat: observation.position[0], lng: observation.position[1] })

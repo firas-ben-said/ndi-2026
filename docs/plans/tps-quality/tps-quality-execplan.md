@@ -66,3 +66,11 @@ Référence SonarCloud de la promotion #18 à 98,8 % global, 97,6 % sur le code 
 Validation de ce lot de tests frontend. Vitest ciblé, couverture LCOV, suite complète, lint et build. Le résultat attendu est un démarrage testable et un refus explicite pour un trajet inaccessible sans élargir le contrat du produit. Livrer via une nouvelle PR vers develop. Aucun déploiement requis.
 
 Résultat local du suivi. Les deux lignes visées sont exercées. 121 tests Vitest, 99,91 % des lignes et 96,11 % des branches. La seule ligne restante dans LCOV est dans un fichier de fixtures de test. Lint, build et 220 tests backend passent. GitHub valide la PR de suivi et la mesure SonarCloud définitive attend la prochaine promotion de develop vers main.
+
+## Field telemetry coverage after PR #52
+
+Baseline is `develop` at `3279065`. SonarCloud's public branch query has no aggregate report for `develop`. The last PR #52 analysis reported 86.5% coverage on new code and a green gate. Compare local LCOV from this exact baseline before and after the tests. Add evidence for the new field workflows by exercising device GPS permissions, usable weather state on errors and the journal's event links. Clear the location when browser permission is revoked.
+
+Testing checkpoint. The touched surfaces are browser geolocation state and field evidence. Use mocked browser callbacks and fetch to test revocation, activation, teardown, forecast failures, and the distinction between simulated and robot evidence. Run the focused tests, whole frontend coverage, repository lint and production build. The PR gate verifies the change against `develop`. Physical GPS and hosted validation remain release smoke. Preserve the Sonar analysis scope and Toyota workflow.
+
+Local comparison. In the frontend source scope used for the comparison, LCOV line coverage rose from 96.81% to 97.85% and branch coverage rose from 88.92% to 90.39%. GPS and the weather panel reached 100% local line and branch coverage. The journal reached 100% line coverage. All 370 frontend tests, lint and the frontend production build passed. These local frontend figures are separate from the combined SonarCloud Quality Gate.

@@ -1,0 +1,45 @@
+.hq-workspace {
+  --hq-paper: #faf8f1;
+  --hq-ink: #183329;
+  --hq-muted: #52685c;
+  --hq-rule: #dce4d9;
+  max-width: 840px;
+  margin-inline: auto;
+  color: var(--hq-ink);
+}
+.hq-heading {
+  padding: clamp(16px, 4vw, 30px);
+  border: 1px solid var(--hq-rule);
+  border-radius: 16px;
+  background: var(--hq-paper);
+}
+.hq-heading h1 { margin: 0 0 10px; letter-spacing: -.025em; }
+.hq-heading p { margin: 8px 0; }
+.hq-state { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #e6efe1; color: #284637; font-size: .85rem; font-weight: 700; }
+.hq-state.status-attention { background: #fbe9c2; color: #66410a; }
+.hq-state.status-danger { background: #fbe1dc; color: #842c24; }
+.hq-readings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; margin: 12px 0 22px; }
+.hq-readings > div, .hq-empty { border: 1px solid var(--hq-rule); border-radius: 12px; padding: 14px; background: var(--hq-paper); }
+.hq-readings dt, .hq-meta { color: var(--hq-muted); font-size: .83rem; }
+.hq-readings dd { margin: 4px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hq-readings dd.hq-meta { font-weight: 400; }
+.hq-replay-readings { grid-template-columns: 1fr 1fr; }
+
+.hq-timeline { list-style: none; display: grid; gap: 8px; padding: 0; margin: 0; }
+.hq-timeline li {
+  display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); gap: 12px; padding: 12px 14px;
+  border: 1px solid var(--hq-rule); border-inline-start-width: 4px; border-radius: 12px; background: var(--hq-paper);
+}
+.hq-timeline [data-severity='warning'][data-acknowledged='false'] { border-inline-start-color: #ad6d11; }
+.hq-timeline [data-severity='critical'][data-acknowledged='false'] { border-inline-start-color: #ab3c30; }
+.hq-timeline time { color: var(--hq-muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.hq-event { overflow-wrap: anywhere; }
+.hq-event p { margin: 5px 0; }
+.hq-event button { min-height: 44px; margin-top: 4px; }
+.hq-ack { color: #276347; font-weight: 650; }
+
+@media (max-width: 420px) {
+  .hq-timeline li { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .hq-readings { grid-template-columns: 1fr 1fr; }
+  .hq-replay-readings > div:first-child { grid-column: 1 / -1; }
+}

@@ -22,7 +22,7 @@ export function HeroCopy() {
         </h1>
       </div>
       <div className={s.buttons} data-intro="buttons">
-        <a className={`${s.button} ${s.light}`} href="#/">
+        <a className={`${s.button} ${s.light}`} href="#/map">
           <span className={`t ${s.small}`}>Entrer dans le cockpit</span>
         </a>
         <a className={`${s.button} ${s.outline}`} href="#/bodyhealth">
