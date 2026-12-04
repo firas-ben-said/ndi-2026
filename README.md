@@ -141,6 +141,7 @@ page **`#/ia`** avec un paysage 3D du site. L'audit intégré lance 13 attaques 
 repoussées. Journal scellé (chaîne SHA-256), clés jury de 30 min, coupure d'urgence.
 
 - Rapport complet : [docs/CYBERG.pdf](docs/CYBERG.pdf)
+- Vidéo de démonstration : [docs/media/cyberg-demo.mp4](docs/media/cyberg-demo.mp4)
 - Guide technique et connexion d'un client : [docs/MCP.md](docs/MCP.md)
 - Variables : `NAMIB_MCP_READER_TOKEN`, `NAMIB_MCP_OPERATOR_TOKEN`, `NAMIB_COCKPIT_PIN` (16 caractères
   ou plus), et en ligne `FORWARDED_ALLOW_IPS`.
