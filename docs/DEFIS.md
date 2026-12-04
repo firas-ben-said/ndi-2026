@@ -11,3 +11,8 @@
 
 - `curl <hôte>/` : cockpit, alertes et prévisions en texte UTF-8 sur 80 colonnes.
 - Aussi `/api/cockpit`, `/api/alerts`, `/api/hq/summary` ; `?format=text` pour forcer.
+
+## Un café, deux sucres, trois erreurs dans les logs
+
+- Logs JSON (stdout + mémoire) corrélés par `request_id`, crashs récupérés avec la stack.
+- Explorateur : page `#/admin/logs` (filtres, live, statistiques par composant).
