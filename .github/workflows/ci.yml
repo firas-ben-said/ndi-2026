@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 concurrency:
@@ -121,15 +121,16 @@ jobs:
           docker rm -f app
 
   # Cloudflare Pages project ndi-2026 is a direct-upload one: publish the front and
-  # functions/ (the /api + /mcp proxy to Render) once main is green. Push only, never a PR.
+  # functions/ (the /api + /mcp proxy to Render) once develop is green. Push only, never a PR.
+  # --branch main: main is the Pages production branch (any other name is only a preview).
   pages:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     needs: [backend, frontend, docker]
     runs-on: ubuntu-latest
     permissions:
       contents: read
     env:
-      # Until the Cloudflare secrets exist, skip the deploy instead of turning main red.
+      # Until the Cloudflare secrets exist, skip the deploy instead of turning develop red.
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
