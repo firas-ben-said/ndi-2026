@@ -237,9 +237,33 @@ describe('<Detective />', () => {
     expect(await screen.findByText(/1 anomalie\(s\)/)).toBeTruthy()
     expect(screen.getByText(/Attendu 5.2 km/)).toBeTruthy()
     expect(screen.getByLabelText('conforme')).toBeTruthy()
+    expect(screen.getByText('Aucun flux robot externe configuré.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Relire' }))
     expect((await screen.findByRole('alert')).textContent).toBe('HTTP 500')
     expect(screen.queryByText(/Attendu 5.2 km/)).toBeNull()
+  })
+
+  it('shows robot packet evidence in its own list', async () => {
+    const audit: DetectiveAudit = {
+      read_at: '2026-12-03T12:00:00Z',
+      anomalies: 1,
+      results: [
+        {
+          rule_id: 'DD-EXT-CH2019', group: 'robots', type: 'manquant', status: 'ok',
+          field: 'CH2019 · Flux externe', expected: 'Mesure récente', observed: 'Paquet 12', targets: [],
+        },
+        {
+          rule_id: 'DD-EXT-QrX16', group: 'robots', type: 'manquant', status: 'anomalie',
+          field: 'QrX16 · Flux externe', expected: 'Mesure récente', observed: 'Aucun paquet reçu', targets: ['QrX16'],
+        },
+      ],
+    }
+    serveApi({ 'GET /api/detective/audit': () => ({ body: audit }) })
+    render(<Detective />)
+    fireEvent.click(screen.getByRole('button', { name: 'Contrôler les données du cockpit' }))
+    const devices = await screen.findByRole('list', { name: 'Contrôles des robots externes' })
+    expect(devices.textContent).toContain('CH2019 · Flux externe')
+    expect(devices.textContent).toContain('Aucun paquet reçu')
   })
 
   it('reports a broken journal', async () => {

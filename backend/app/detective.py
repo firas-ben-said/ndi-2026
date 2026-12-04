@@ -21,7 +21,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field, FiniteFloat
 
-from app import detective_audit
+from app import detective_audit, robot_telemetry
 from app.checklist import Equipment, SortieCheck, SortieIn, check_sortie
 from app.deps import Log, Now
 from app.detective_journal import DecisionJournal, IdempotencyConflict, canonical
@@ -281,4 +281,12 @@ def live_audit(request: Request, now: Now) -> dict:
     sim = request.app.state.sim
     forecast = sim.forecast(at, detective_audit.FORECAST_HOURS)
     mission = request.app.state.mission.view()
-    return detective_audit.audit(sim.snapshot(at), forecast, _equipment(request).values(), at, mission)
+    return detective_audit.audit(
+        sim.snapshot(at),
+        forecast,
+        _equipment(request).values(),
+        at,
+        mission,
+        robot_feed=request.app.state.robot_telemetry.snapshot(at),
+        expected_robots=robot_telemetry.configured_robots(),
+    )

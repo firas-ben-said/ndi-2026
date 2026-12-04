@@ -235,6 +235,7 @@ export type RobotTelemetry = {
   history: RobotReceipt[]
   observations: RobotReceipt[]
   server_time: string
+  freshness_seconds: number
 }
 export type MissionSource = 'CH2019' | 'QrX16' | 'wearable'
 export type MissionEvent = {

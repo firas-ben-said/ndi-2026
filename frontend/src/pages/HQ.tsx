@@ -3,6 +3,7 @@ import { api, type MissionView } from '../api'
 import { AlertBanner } from '../components/AlertBanner'
 import { missionEventTitle, missionPosition, missionTime } from '../namib/missionEvents'
 import { usePoll } from '../usePoll'
+import './hq.css'
 
 const STATUS = { nominal: 'Nominal', attention: 'Attention', danger: 'Danger' } as const
 const loadMission = async () => ({ mission: await api.mission() })
@@ -14,13 +15,13 @@ export function HQ() {
   if (replay?.mission) return <MissionHQ mission={replay.mission} connectionError={missionError} refresh={refresh} />
   if (!s) return <p aria-busy="true">{error ?? 'Liaison avec le QG…'}</p>
   return (
-    <section>
+    <section className="hq-workspace" lang="fr">
       {(replay || missionError) && <AlertBanner />}
-      <h1>QG Star Command</h1>
-      <p className={`card verdict status-${s.status}`}>
-        <span className="big">{STATUS[s.status]}</span>
-      </p>
-      <dl className="facts">
+      <header className="hq-heading">
+        <h1>QG Star Command</h1>
+        <p className={`hq-state status-${s.status}`}>{STATUS[s.status]} · Simulation</p>
+      </header>
+      <dl className="facts hq-readings">
         <dt>Position</dt>
         <dd>
           {s.position.lat}, {s.position.lon} ({s.position.distance_to_camp_km} km du camp)
@@ -68,11 +69,14 @@ function MissionHQ({ mission, connectionError, refresh }: {
   }
 
   return (
-    <section>
-      <h1>QG Star Command</h1>
-      <p>Simulation · Sesriem Canyon · Mission <code>{mission.run_id.slice(0, 8)}</code></p>
+    <section className="hq-workspace" lang="fr">
+      <header className="hq-heading">
+        <h1>QG Star Command</h1>
+        <p>Sesriem Canyon · Mission <code>{mission.run_id.slice(0, 8)}</code></p>
+        <span className="hq-state">Simulation</span>
+      </header>
       {connectionError && <p role="status">Liaison interrompue · dernier état reçu.</p>}
-      {wearable && <dl className="facts">
+      {wearable && <dl className="facts hq-readings">
         <dt>Dernière position de l’explorateur</dt>
         <dd>{missionPosition(wearable.reading.position)} · {missionTime(wearable.reading.observed_at)}</dd>
         <dt>Hydratation simulée</dt>
@@ -81,20 +85,23 @@ function MissionHQ({ mission, connectionError, refresh }: {
       <h2>Journal de mission</h2>
       {ackError && <p role="alert">Accusé de réception indisponible. Réessayez.</p>}
       {mission.events.length === 0 && <p>En attente d’événements.</p>}
-      <ul className="stack">
+      <ol className="hq-timeline">
         {mission.events.map((event) => (
-          <li className="card" key={event.id}>
-            <strong>{missionEventTitle(event)}</strong>
-            <p>{event.source} · observé à {missionTime(event.observed_at)} · reçu à {missionTime(event.received_at)}</p>
-            <p>Position de la source {missionPosition(event.position)}{event.measurement_pct !== null && ` · ${event.measurement_pct} %`}</p>
-            {event.evidence_id && <a href={`#/incidents/${encodeURIComponent(event.evidence_id)}`}>Voir les preuves</a>}
-            <p><code>{event.id}</code></p>
-            {event.hq_acknowledged_at
-              ? <p>Accusé par le QG à {missionTime(event.hq_acknowledged_at)}</p>
-              : <button type="button" disabled={acknowledging !== null} onClick={() => void acknowledge(event.id)}>Accuser réception</button>}
+          <li key={event.id}>
+            <time dateTime={event.observed_at}>{missionTime(event.observed_at)}</time>
+            <div className="hq-event">
+              <strong>{missionEventTitle(event)}</strong>
+              <p>{event.source} · observé à {missionTime(event.observed_at)} · reçu à {missionTime(event.received_at)}</p>
+              <p>Position de la source {missionPosition(event.position)}{event.measurement_pct !== null && ` · ${event.measurement_pct} %`}</p>
+              {event.evidence_id && <a href={`#/incidents/${encodeURIComponent(event.evidence_id)}`}>Voir les preuves</a>}
+              <p><code>{event.id}</code></p>
+              {event.hq_acknowledged_at
+                ? <p>Accusé par le QG à {missionTime(event.hq_acknowledged_at)}</p>
+                : <button type="button" disabled={acknowledging !== null} onClick={() => void acknowledge(event.id)}>Accuser réception</button>}
+            </div>
           </li>
         ))}
-      </ul>
+      </ol>
     </section>
   )
 }

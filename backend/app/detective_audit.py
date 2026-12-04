@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from app.checklist import Equipment
 from app.mission_telemetry import MissionView, Source
+from app.robot_telemetry import DeviceSnapshot, RobotId
 from app.simulator import CAMP, HELIPAD, ForecastHour, Snapshot
 
 AnomalyType = Literal["doublon", "manquant", "incoherent"]
@@ -288,16 +289,51 @@ def audit_mission(mission: MissionView) -> AuditResult:
     )
 
 
+def audit_robots(feed: DeviceSnapshot, expected: tuple[RobotId, ...]) -> list[AuditResult]:
+    results = []
+    for robot in sorted(set(expected) | feed.devices.keys()):
+        receipt = feed.devices.get(robot)
+        if receipt is None:
+            observed = "Aucun paquet reçu"
+            stale = True
+        else:
+            packet = receipt.packet
+            age = max(0, int((feed.server_time - packet.observed_at).total_seconds()))
+            stale = age > feed.freshness_seconds
+            observed = (
+                f"Mesure il y a {age} s · paquet {packet.sequence} · "
+                f"batterie {packet.reading.battery_pct:g} % · signal {packet.reading.signal_dbm} dBm"
+            )
+        results.append(
+            _result(
+                f"DD-EXT-{robot}",
+                "robots",
+                "manquant",
+                f"{robot} · Flux externe",
+                bad=stale,
+                expected=f"Dernière mesure reçue âgée de {feed.freshness_seconds} s au plus",
+                observed=observed,
+                targets=[robot] if stale else [],
+            )
+        )
+    return results
+
+
 def audit(
     snapshot: Snapshot,
     forecast: list[ForecastHour],
     equipment: Iterable[Equipment],
     at: datetime,
     mission: MissionView | None = None,
+    *,
+    robot_feed: DeviceSnapshot | None = None,
+    expected_robots: tuple[RobotId, ...] = (),
 ) -> dict:
     results = [*audit_snapshot(snapshot), *audit_forecast(forecast), *audit_equipment(equipment)]
     if mission is not None:
         results.append(audit_mission(mission))
+    if robot_feed is not None:
+        results.extend(audit_robots(robot_feed, expected_robots))
     return {
         "read_at": at.isoformat(),
         "results": [r.model_dump() for r in results],

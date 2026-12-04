@@ -48,3 +48,43 @@ def test_gateway_auth_order_and_idempotent_retries(client, clock, monkeypatch):
     assert state["devices"]["CH2019"]["packet"]["environment"]["visibility_m"] == 12
     assert client.get("/api/mission").json() is None
     assert client.get("/api/bodyhealth/sos").json() == []
+
+
+def test_detective_audits_external_and_simulated_devices_independently(client, clock, monkeypatch):
+    def rules():
+        return {row["rule_id"]: row for row in client.get("/api/detective/audit").json()["results"]}
+
+    assert "DD-EXT-CH2019" not in rules()
+    token = token_urlsafe(24)
+    monkeypatch.setenv("NAMIB_CH2019_TOKEN", token)
+    monkeypatch.setenv("NAMIB_QRX16_TOKEN", token_urlsafe(24))
+    missing = rules()["DD-EXT-CH2019"]
+    assert missing["status"] == "anomalie"
+    assert missing["observed"] == "Aucun paquet reçu"
+    assert client.post("/api/mission/start").status_code == 200
+
+    packet = {
+        "sequence": 12,
+        "observed_at": clock.now.isoformat(),
+        "position": [-24.5, 15.8],
+        "reading": {"battery_pct": 82, "signal_dbm": -64},
+    }
+    assert (
+        client.post(
+            "/api/robots/CH2019/telemetry", json=packet, headers={"Authorization": f"Bearer {token}"}
+        ).status_code
+        == 202
+    )
+    before = client.get("/api/robots/telemetry").json()["history"]
+    clock.now += timedelta(seconds=10)
+    report = rules()
+    assert report["DD-EXT-CH2019"]["status"] == "ok"
+    assert "82 %" in report["DD-EXT-CH2019"]["observed"]
+    assert report["DD-EXT-QrX16"]["targets"] == ["QrX16"]
+    assert "simulée" in report["DD-MSN-01"]["field"]
+
+    clock.now += timedelta(seconds=1)
+    report = rules()
+    assert report["DD-EXT-CH2019"]["status"] == "anomalie"
+    assert "11 s" in report["DD-EXT-CH2019"]["observed"]
+    assert client.get("/api/robots/telemetry").json()["history"] == before

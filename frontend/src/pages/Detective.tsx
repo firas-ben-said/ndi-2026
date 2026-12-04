@@ -3,12 +3,14 @@ import {
   api,
   type DetectiveAnalysis,
   type DetectiveAudit,
+  type DetectiveAuditResult,
   type DetectiveChoice,
   type DetectiveDecision,
   type DetectiveVerification,
   type Equipment,
   type SortieIn,
 } from '../api'
+import './detective.css'
 
 // Data Detective: before trusting the check-list result, check the scans it was computed from.
 // Everything is computed by the server; this page only shows it and sends the human decision.
@@ -95,8 +97,7 @@ export function Detective() {
     <section className="detective">
       <h1>Data Detective</h1>
       <p className="muted">
-        Peut-on faire confiance au résultat de la check-list ? Les scans du sac sont contrôlés avant le calcul, et vous
-        décidez de la correction.
+        Contrôlez les mesures de terrain et vérifiez les scans du sac avant le départ.
       </p>
       {error && (
         <p role="alert" className="error">
@@ -104,6 +105,7 @@ export function Detective() {
         </p>
       )}
 
+      <Audit />
       <form className="card form" onSubmit={onAnalyse} aria-labelledby="dd-scan-title">
         <h2 id="dd-scan-title">Scanner le sac</h2>
         <div className="filters">
@@ -153,7 +155,6 @@ export function Detective() {
       </form>
 
       {analysis && <Analysis analysis={analysis} />}
-      <Audit />
     </section>
   )
 }
@@ -344,49 +345,68 @@ function Journal() {
   )
 }
 
+function AuditRows({ rows, label }: { rows: DetectiveAuditResult[]; label: string }) {
+  return (
+    <ul className="detective-audit-rows" aria-label={label}>
+      {rows.map((row) => (
+        <li key={row.rule_id}>
+          <div>
+            <strong>{row.field}</strong>
+            <span aria-label={row.status === 'ok' ? 'conforme' : 'anomalie'}
+              className={row.status === 'ok' ? 'detective-audit-ok' : 'detective-audit-warning'}>
+              {row.status === 'ok' ? 'Conforme' : 'À vérifier'}
+            </span>
+          </div>
+          <p>{row.observed}</p>
+          {row.expected !== null && <small>Attendu {row.expected}</small>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function Audit() {
   const [audit, setAudit] = useState<DetectiveAudit | null>(null)
   const [error, setError] = useState('')
-  const load = () =>
-    api
-      .detectiveAudit()
-      .then((a) => {
-        setAudit(a)
-        setError('')
-      })
-      .catch((e: Error) => {
-        setAudit(null) // never show an old audit as if it were current
-        setError(e.message)
-      })
+  const [busy, setBusy] = useState(false)
 
+  async function load() {
+    setBusy(true)
+    setError('')
+    try {
+      setAudit(await api.detectiveAudit())
+    } catch (err) {
+      setAudit(null)
+      setError(explain(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const external = audit?.results.filter(({ rule_id }) => rule_id.startsWith('DD-EXT-')) ?? []
+  const cockpit = audit?.results.filter(({ rule_id }) => !rule_id.startsWith('DD-EXT-')) ?? []
   return (
-    <section className="card" aria-labelledby="dd-audit-title">
+    <section className="detective-audit card" aria-labelledby="dd-audit-title" aria-busy={busy}>
       <h2 id="dd-audit-title">Données du cockpit en direct</h2>
-      <p className="muted">Chaque valeur est recalculée ou confrontée à une règle. Lecture seule.</p>
-      <button type="button" onClick={() => void load()}>
+      <p className="muted">Vérifiez la fraîcheur des paquets robots et la cohérence des mesures du scénario.</p>
+      <button type="button" disabled={busy} onClick={() => void load()}>
         {audit ? 'Relire' : 'Contrôler les données du cockpit'}
       </button>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
+      {error && <p role="alert" className="error">{error}</p>}
       {audit && (
         <>
-          <p className={audit.anomalies ? 'warn-text' : 'muted'}>
+          <p role="status">
             {audit.anomalies ? `${audit.anomalies} anomalie(s)` : 'Aucune anomalie'} · lu à{' '}
             {new Date(audit.read_at).toLocaleTimeString('fr-FR')}
           </p>
-          <ul className="list" aria-label="Contrôles du cockpit">
-            {audit.results.map((r) => (
-              <li key={r.rule_id} className={`card ${r.status === 'anomalie' ? 'warn' : ''}`.trim()}>
-                <span aria-label={r.status === 'ok' ? 'conforme' : 'anomalie'}>{r.status === 'ok' ? '✔' : '⚠'}</span>{' '}
-                <code>{r.rule_id}</code> <span className="muted">{r.field}</span>
-                <br />
-                {r.expected !== null && <>Attendu {r.expected} · </>}reçu {r.observed}
-              </li>
-            ))}
-          </ul>
+          <h3>Robots externes</h3>
+          {external.length
+            ? <AuditRows rows={external} label="Contrôles des robots externes" />
+            : <p className="muted">Aucun flux robot externe configuré.</p>}
+          <details open={!external.length}>
+            <summary>Cockpit simulé et équipement</summary>
+            <AuditRows rows={cockpit} label="Contrôles du cockpit" />
+          </details>
         </>
       )}
     </section>

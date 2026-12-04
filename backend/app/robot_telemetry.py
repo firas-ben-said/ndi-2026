@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from hmac import compare_digest
 from os import getenv
 from threading import RLock
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from fastapi import APIRouter, Header, HTTPException, Request, status
 from pydantic import AwareDatetime, Field
@@ -18,6 +18,7 @@ Hazard = Literal[
     "snake", "scorpion", "oryx", "ostrich", "jackal", "agama", "sandstorm", "rockfall", "flood", "soft-sand"
 ]
 MAX_AGE = timedelta(minutes=2)
+FRESHNESS_SECONDS = 10
 
 
 class Observation(Reading):
@@ -52,6 +53,15 @@ class DeviceSnapshot(Reading):
     observations: tuple[Receipt, ...]
     devices: dict[RobotId, Receipt]
     server_time: datetime
+    freshness_seconds: int = FRESHNESS_SECONDS
+
+
+def robot_secret(robot: RobotId) -> str:
+    return getenv(f"NAMIB_{robot.upper()}_TOKEN", "")
+
+
+def configured_robots() -> tuple[RobotId, ...]:
+    return tuple(robot for robot in get_args(RobotId) if len(robot_secret(robot)) >= 24)
 
 
 class RobotTelemetryStore:
@@ -106,7 +116,7 @@ def receive_robot_telemetry(
     now: Now,
     authorization: Annotated[str | None, Header()] = None,
 ) -> Receipt:
-    secret = getenv(f"NAMIB_{robot.upper()}_TOKEN", "")
+    secret = robot_secret(robot)
     if len(secret) < 24:
         raise HTTPException(503, "robot gateway not configured")
     provided = authorization or ""

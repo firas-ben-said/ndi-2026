@@ -43,3 +43,14 @@ The existing plan covers the map and shared replay. Extend it with a journal on 
 ### Free route selection follow-up
 
 The normal destination picker now checks the existing trail graph and falls back to a direct simulated route when the tapped point cannot be reached on a mapped trail. A separate drawing action preserves intermediate user-selected waypoints and supports removing the last point. A shared replay remains deterministic. The drawing action exits the replay on this browser and leaves the shared run running for the QG. Browser test `00c8aabb0bae423ab2a143bf50ac558b` verified the free tap, the two-point mobile path, undo, confirmation, and QG run continuity. The 35 focused tests, frontend lint and production build passed.
+
+### Data Detective device audit
+
+The current unit extends the read-only cockpit audit to the same CH2019/QrX16 packet store used by the map. Report external-device freshness per robot, distinguish a configured device awaiting transmissions from an unused gateway, and keep simulated data visibly labeled. Make the feed summary easy to find on a phone.
+
+- Touched surfaces: gateway freshness projection, existing Detective audit response, map device badge, Detective results and responsive layout.
+- Risk class: additive API response and consistent observation timestamps. The existing receiver remains the authority for authentication and input validation.
+- Required validation: configured missing device, healthy and stale packets, exact threshold, simulation source separation, read-only results, frontend rendering, existing gateway tests, lint and production build.
+- Deferred validation: live robot and camera footage. Browser verification uses lab packets in a disposable local instance. Release smoke is required only when staged.
+
+Data Detective now reads the gateway snapshot with the same 10-second freshness threshold used on the map. Its external results show battery, signal and sequence evidence, and label configured robots that have never sent a packet. A mobile browser test in an isolated instance showed fresh CH2019 and stale QrX16, then opened the Star Command journal. Backend and frontend suites for the changed surfaces passed, along with lint and the production build. The public preview on port 5187 uses its usual unconfigured gateway. The camera classifier, live hardware validation and production promotion remain separate work.

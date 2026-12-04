@@ -149,7 +149,7 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
     if (attached) {
       positions[id] = attached.packet.position
       const age = Math.floor((Date.parse(hardware.server_time) - Date.parse(attached.packet.observed_at)) / 1000)
-      if (age > 10) staleAgeSeconds[id] = age
+      if (age > hardware.freshness_seconds) staleAgeSeconds[id] = age
     }
     if (device?.stale) staleAgeSeconds[id] = device.age_seconds
   }
