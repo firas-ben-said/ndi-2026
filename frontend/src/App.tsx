@@ -1,15 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import './App.css'
+import { GameNavigation } from './components/GameNavigation'
 import { AlertBanner } from './components/AlertBanner'
 import { McpProposals } from './components/McpProposals'
 import { takeHandoff } from './portale/handoff'
 import { Assistant } from './pages/Assistant'
-import { Checklist } from './pages/Checklist'
-import { Cockpit } from './pages/Cockpit'
+import { Detective } from './pages/Detective'
 import { HQ } from './pages/HQ'
 import { Logs } from './pages/Logs'
 import { Incident } from './pages/Incident'
-import { Vigilance } from './pages/Vigilance'
 
 const MapCockpit = lazy(() => import('./namib/Cockpit').then(({ Cockpit }) => ({ default: Cockpit })))
 const Portale = lazy(() => import('./portale/Portale').then(({ Portale }) => ({ default: Portale })))
@@ -20,10 +19,8 @@ const PinguGame = lazy(() => import('./game/Game').then(({ Game }) => ({ default
 // Minimal hash router: no dependency, works with the SPA fallback of the backend.
 const ROUTES = {
   accueil: { label: 'Accueil', page: Portale },
-  home: { label: 'Cockpit', page: Cockpit },
   map: { label: 'Carte', page: MapCockpit },
-  checklist: { label: 'Check-list', page: Checklist },
-  vigilance: { label: 'Vigilance', page: Vigilance },
+  detective: { label: 'Détective', page: Detective },
   bodyhealth: { label: 'bodyHealth', page: BodyHealth },
   hq: { label: 'QG', page: HQ },
   escape: { label: 'Escape', page: Escape },
@@ -34,12 +31,15 @@ const ROUTES = {
 } as const
 type Route = keyof typeof ROUTES
 
-type RouteState = { route: Route; incidentId?: string; incidentError?: string; healthView?: boolean }
+type RouteState = { route: Route; incidentId?: string; incidentError?: string; fieldView?: 'explorer' | 'checklist'; missionAudit?: boolean }
 
 function useRoute(): RouteState {
   const read = (): RouteState => {
     const r = location.hash.replace(/^#\/?/, '')
-    if (r === 'map/sante') return { route: 'map', healthView: true }
+    if (r === 'map/sante') return { route: 'map', fieldView: 'explorer' }
+    if (r === 'checklist') return { route: 'map', fieldView: 'checklist' }
+    if (!r || r === 'vigilance' || r === 'home') return { route: 'map' }
+    if (r === 'detective/sesriem') return { route: 'detective', missionAudit: true }
     const segments = r.split('/')
     if (segments[0] === 'incidents') {
       const rawId = segments.length === 1 ? '' : segments[1]
@@ -56,14 +56,14 @@ function useRoute(): RouteState {
       }
       return { route: 'incidents', incidentId: decodedId }
     }
-    return { route: r in ROUTES ? (r as Route) : 'home' }
+    return { route: Object.hasOwn(ROUTES, r) ? (r as Route) : 'map' }
   }
   const [route, setRoute] = useState<RouteState>(read)
   useEffect(() => {
     const on = (event: HashChangeEvent) => {
       const next = read()
       setRoute(next)
-      const previousMap = /#\/?map(?:\/sante)?$/.test(event.oldURL)
+      const previousMap = /#\/?(?:map(?:\/sante)?)?$/.test(event.oldURL)
       if (!previousMap || next.route !== 'map') document.documentElement.scrollTop = 0
     }
     window.addEventListener('hashchange', on)
@@ -76,6 +76,26 @@ function useRoute(): RouteState {
 function PortalOut() {
   const [on] = useState(takeHandoff)
   return on ? <div className="portal-out" aria-hidden="true" /> : null
+}
+
+function PageNavigation({ active }: { active: Route }) {
+  return (
+    <header className="topbar enter-bar">
+      <a className="brand" href="#/accueil"><span className="brand-dot" aria-hidden="true" />Namib</a>
+      <nav aria-label="Navigation principale">
+        <a href="#/map">Carte</a>
+        <a href="#/hq" aria-current={active === 'hq' ? 'page' : undefined}>QG</a>
+        <details className="topbar-tools" key={active}>
+          <summary>Plus</summary>
+          <div>
+            {(['escape', 'game', 'detective', 'ia', 'bodyhealth'] as const).map((name) => (
+              <a key={name} href={`#/${name}`} aria-current={active === name ? 'page' : undefined}>{ROUTES[name].label}</a>
+            ))}
+          </div>
+        </details>
+      </nav>
+    </header>
+  )
 }
 
 export default function App() {
@@ -93,7 +113,7 @@ export default function App() {
       <Suspense fallback={<main aria-busy="true">Chargement de la carte…</main>}>
         <PortalOut />
         <div key={route.route} className="enter">
-          <MapCockpit backToCockpit healthView={route.healthView} />
+          <MapCockpit backToCockpit healthView={route.fieldView === 'explorer'} checklistView={route.fieldView === 'checklist'} />
         </div>
       </Suspense>
     )
@@ -126,19 +146,7 @@ export default function App() {
       <>
         <a className="skip" href="#main">Aller au contenu</a>
         <PortalOut />
-        <header className="topbar enter-bar">
-          <a className="brand" href="#/accueil">
-            <span className="brand-dot" aria-hidden="true" />
-            Namib
-          </a>
-          <nav aria-label="Navigation principale">
-            {(Object.keys(ROUTES) as Route[]).map((name) => (
-              <a key={name} href={name === 'home' ? '#/' : `#/${name}`} aria-current={name === 'incidents' ? 'page' : undefined}>
-                {ROUTES[name].label}
-              </a>
-            ))}
-          </nav>
-        </header>
+        <PageNavigation active={route.route} />
         <AlertBanner />
         <McpProposals variant="banner" />
         <main id="main" key={route.route} className="enter">
@@ -155,29 +163,16 @@ export default function App() {
         Aller au contenu
       </a>
       <PortalOut />
-      <header className="topbar enter-bar">
-        <a className="brand" href="#/accueil">
-          <span className="brand-dot" aria-hidden="true" />
-          Namib
-        </a>
-        <nav aria-label="Navigation principale">
-          {(Object.keys(ROUTES) as Route[]).filter((name) => name !== 'incidents').map((r) => (
-            <a key={r} href={r === 'home' ? '#/' : `#/${r}`} aria-current={route.route === r ? 'page' : undefined}>
-              {ROUTES[r].label}
-            </a>
-          ))}
-        </nav>
-      </header>
-      {route.route !== 'hq' && <AlertBanner />}
+      {route.route === 'escape' || route.route === 'detective'
+        ? <GameNavigation active={route.route} />
+        : <PageNavigation active={route.route} />}
+      {route.route !== 'hq' && !route.missionAudit && <AlertBanner />}
       {route.route !== 'ia' && <McpProposals variant="banner" />}
       <main id="main" key={route.route} className="enter">
         <Suspense fallback={<p aria-busy="true">Chargement…</p>}>
           <Page />
         </Suspense>
       </main>
-      <footer className="foot">
-        Astuce : <code>curl {location.host}</code> affiche le cockpit en mode terminal.
-      </footer>
     </>
   )
 }

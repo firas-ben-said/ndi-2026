@@ -125,7 +125,7 @@ Socle commun :
 | POST | `/api/bodyhealth/sensor` · `/scenario` · `/reset` | bracelet relié ou non, scénarios de démo, retour aux capteurs |
 | POST | `/api/bodyhealth/incidents/{id}/ack` · `/resolve` | « Je vais bien » (stoppe l'escalade de 15 s) · résoudre |
 | GET/POST | `/api/bodyhealth/sos` · POST `/sos/{id}/ack` | journal SOS / SOS manuel vers le QG · acquitter |
-| POST | `/api/escape/games` | Cyber Escape : nouvelle partie d’entraînement (chrono serveur) |
+| POST | `/api/escape/games` | Cyber Escape Challenge : nouvelle partie d’entraînement (chrono serveur) |
 | GET | `/api/escape/games/{id}` · `/files/{nom}?source=` | état de la partie · fichiers des énigmes déverrouillés |
 | POST | `/api/escape/games/{id}/answer` · `/hint` · `/abandon` | réponse vérifiée côté serveur · indice (−15 s) · abandon |
 | GET | `/api/escape/record` | meilleur score |
@@ -141,8 +141,25 @@ Socle commun :
 | **curl-moi ça** | `curl <host>/` affiche le cockpit, les alertes et les prévisions en texte UTF-8 sur 80 colonnes. Aussi `/api/cockpit`, `/api/alerts`, `/api/hq/summary`. `?format=text` pour forcer. |
 | **Un café, deux sucres, trois erreurs dans les logs** | logs JSON (stdout + mémoire), `request_id` partout, composants métier (`alerts`, `checklist`, `vigilance`, `mcp`…), page `#/admin/logs`. |
 | **IA qu'à demander (MCP)** | 10 outils dont `find_safe_window` (créneau de sortie sûr), clés lecteur / opérateur, propositions validées par un clic humain sur le cockpit (aucun outil pour valider), mode jury, bouclier anti-injection, prompts et ressources, activité en direct sur la page `#/ia`. Guide et démo : [docs/MCP.md](docs/MCP.md). |
-| **Cyber Escape** | Page `#/escape` : le robot mule QrX16 est piraté, 5 énigmes dans une console (César, réseau, hameçonnage, secret dans le code source, binaire ASCII) pour le reconstruire en 3D avant le coup de chaleur. Réponses, chrono et score vérifiés par `app/escape.py`. Guide : [docs/CYBER_ESCAPE.md](docs/CYBER_ESCAPE.md). |
+| **Cyber Escape Challenge** | Page `#/escape` : le robot mule QrX16 est piraté, 5 énigmes dans une console (César, réseau, hameçonnage, secret dans le code source, binaire ASCII) pour le reconstruire en 3D avant le coup de chaleur. Réponses, chrono et score vérifiés par `app/escape.py`. Guide : [docs/CYBER_ESCAPE.md](docs/CYBER_ESCAPE.md). |
 | **Pingu prend la page** (Kernel Panic Systems) | Page `#/game` : les balises de la page (`<header>`, `<p>`, `<button>`, `<footer>`…) deviennent plateformes, ressorts et obstacles, Pingu descend jusqu'au pied de page. Moteur repris de `pingu-takes-the-page` dans `frontend/src/game/vendor/` (code tiers, exclu de Sonar), page dans `frontend/src/game/Game.tsx`. |
 
 Avant de commencer : [REGLES_EQUIPE.md](REGLES_EQUIPE.md) (règles de la nuit), puis
 [CONTRIBUTING.md](CONTRIBUTING.md) (comment coder et tester).
+
+### Brancher un robot de laboratoire
+
+Configurez `NAMIB_CH2019_TOKEN` ou `NAMIB_QRX16_TOKEN` dans l’environnement du serveur, avec un secret distinct d’au moins 24 caractères par appareil. Envoyez les paquets à `POST /api/robots/{robot}/telemetry` avec `Authorization: Bearer <secret>`. Le schéma et les codes HTTP sont visibles dans `/docs`. Exemple de paquet, avec `observed_at` à remplacer par l'heure UTC de la mesure.
+
+```json
+{
+  "sequence": 1,
+  "observed_at": "2026-12-04T05:00:00Z",
+  "position": [-24.5, 15.8],
+  "reading": { "battery_pct": 84, "signal_dbm": -63, "water_l": null },
+  "observation": { "kind": "oryx", "confidence": 0.83 },
+  "environment": { "air_temp_c": 38, "wind_kmh": 24, "humidity_pct": 19, "visibility_m": 2500 }
+}
+```
+
+L'appareil incrémente sa séquence à chaque mesure. Un rejeu identique de la dernière mesure renvoie le même reçu. Les mesures hors ordre, futures ou vieilles de plus de deux minutes sont rejetées. Pour terminer un épisode de détection, envoyez une mesure avec `observation: null`. L'observation peut provenir d'un classificateur indépendant ou d'un capteur configuré par l'équipe. Le navigateur lit les derniers reçus via `GET /api/robots/telemetry`. Cette lecture est publique sur l'instance de démonstration. Réservez l'envoi à des robots de laboratoire et aux coordonnées prévues pour la démo. L'historique de 120 paquets est conservé en mémoire. Le chemin de simulation partagé et ces paquets ont des sources distinctes. Le GPS du téléphone reste dans le navigateur.

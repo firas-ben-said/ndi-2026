@@ -58,6 +58,61 @@ export type SortieCheck = {
   warnings: string[]
 }
 
+// Data Detective (backend/app/detective.py): can the displayed result be trusted?
+export type DetectiveScan = {
+  position: number
+  item_id: string
+  name: string | null
+  weight_kg: number | null
+  flagged: boolean
+  excluded: boolean
+}
+export type DetectiveAnomaly = {
+  rule_id: string
+  rule_version: string
+  type: 'doublon' | 'manquant' | 'incoherent'
+  certainty: 'prouvee' | 'probable'
+  scans: number[]
+  message: string
+  explanation: string
+  fix: string
+}
+export type DetectiveAnalysis = {
+  input: SortieIn
+  scans: DetectiveScan[]
+  anomalies: DetectiveAnomaly[]
+  initial: SortieCheck
+  corrected: SortieCheck
+  corrected_input: SortieIn
+  effect: { weight_delta_kg: number; ready_changed: boolean; warnings_removed: string[] }
+  rules: { id: string; version: string; name: string; limits: string }[]
+}
+export type DetectiveChoice = 'accept' | 'defer'
+export type DetectiveDecision = {
+  id: string
+  case: 'sortie'
+  created_at: string
+  request: { input: SortieIn; choice: DetectiveChoice; reason: string; author: string }
+  rules: { id: string; version: string }[]
+  anomalies: string[]
+  initial: { total_weight_kg: number; ready: boolean }
+  retained: { total_weight_kg: number; ready: boolean }
+  previous: string | null
+  hash: string
+}
+export type DetectiveVerification = { valid: boolean; count: number; broken_at: string | null; reason: string | null }
+export type DetectiveAuditResult = {
+  rule_id: string
+  group: string
+  type: 'doublon' | 'manquant' | 'incoherent'
+  status: 'ok' | 'anomalie'
+  field: string
+  expected: string | null
+  observed: string
+  targets: string[]
+}
+export type DetectiveAudit = { read_at: string; results: DetectiveAuditResult[]; anomalies: number }
+
 export type VigilanceStatus = 'ok' | 'degraded' | 'critical'
 export type VigilanceResult = {
   id: number
@@ -157,6 +212,31 @@ export type BodyHistoryPoint = {
   risk: BodyRisk
 }
 export type MissionPosition = [number, number]
+export type RobotHazard = 'snake' | 'scorpion' | 'oryx' | 'ostrich' | 'jackal' | 'agama' | 'sandstorm' | 'rockfall' | 'flood' | 'soft-sand'
+export type RobotReceipt = {
+  robot: 'CH2019' | 'QrX16'
+  received_at: string
+  packet: {
+    sequence: number
+    observed_at: string
+    position: MissionPosition
+    reading: { battery_pct: number; signal_dbm: number; water_l: number | null }
+    observation: { kind: RobotHazard; confidence: number | null } | null
+    environment: {
+      air_temp_c: number | null
+      humidity_pct: number | null
+      wind_kmh: number | null
+      visibility_m: number | null
+    } | null
+  }
+}
+export type RobotTelemetry = {
+  devices: Partial<Record<RobotReceipt['robot'], RobotReceipt>>
+  history: RobotReceipt[]
+  observations: RobotReceipt[]
+  server_time: string
+  freshness_seconds: number
+}
 export type MissionSource = 'CH2019' | 'QrX16' | 'wearable'
 export type MissionEvent = {
   id: string
@@ -182,6 +262,7 @@ type MissionDevice<T> = {
 }
 type MissionRobotReading = { battery_pct: number; signal_dbm: number; water_l: number | null }
 type MissionWearableReading = { heart_rate_bpm: number; body_temp_c: number; hydration_pct: number; spo2_pct: number }
+export type MissionWearableSample = { sequence: number; observed_at: string; reading: MissionWearableReading }
 export type MissionView = {
   run_id: string
   mode: 'simulation'
@@ -190,6 +271,8 @@ export type MissionView = {
   elapsed_seconds: number
   duration_seconds: number
   track: MissionPosition[]
+  trails?: Partial<Record<MissionSource, MissionPosition[][]>>
+  wearable_history?: MissionWearableSample[]
   devices: {
     CH2019?: MissionDevice<MissionRobotReading>
     QrX16?: MissionDevice<MissionRobotReading>
@@ -474,6 +557,20 @@ export const api = {
   completeTask: (id: string) => post<Task>('/api/tasks/done', { task_id: id }),
   equipment: () => req<Equipment[]>('/api/equipment'),
   checkSortie: (data: SortieIn) => post<SortieCheck>('/api/sortie/check', data),
+  detectiveAnalyse: (data: SortieIn) => post<DetectiveAnalysis>('/api/detective/sortie/analyse', data),
+  detectiveDecide: (
+    body: { input: SortieIn; choice: DetectiveChoice; reason: string; author: string; displayed_weight_kg: number },
+    pin: string,
+    key: string,
+  ) =>
+    req<{ decision: DetectiveDecision; replayed: boolean }>('/api/detective/sortie/decisions', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: { 'X-Cockpit-Pin': pin, 'Idempotency-Key': key },
+    }),
+  detectiveDecisions: () => req<DetectiveDecision[]>('/api/detective/decisions'),
+  detectiveVerify: () => req<DetectiveVerification>('/api/detective/decisions/verify'),
+  detectiveAudit: () => req<DetectiveAudit>('/api/detective/audit'),
 
   vigilance: () => req<VigilanceState>('/api/vigilance'),
   submitVigilance: (reaction_ms: number[]) => post<VigilanceResult>('/api/vigilance/tests', { reaction_ms }),
@@ -497,6 +594,7 @@ export const api = {
   ackSos: (id: string) => post<Sos>(`/api/bodyhealth/sos/${encodeURIComponent(id)}/ack`),
 
   hq: () => req<HQSummary>('/api/hq/summary'),
+  robotTelemetry: () => req<RobotTelemetry>('/api/robots/telemetry', { cache: 'no-store' }),
   mission: () => req<MissionView | null>('/api/mission', { cache: 'no-store' }),
   startMission: (scenario: MissionView['scenario'] = 'standard') => post<MissionView>(`/api/mission/start?scenario=${scenario}`),
   pauseMission: (paused: boolean) => post<MissionView>(`/api/mission/pause?paused=${paused}`),

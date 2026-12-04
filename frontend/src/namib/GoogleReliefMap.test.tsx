@@ -96,9 +96,17 @@ it('reveals a ready 3D scene, updates the shared positions and handles runtime e
 
   const positions = actorPositions('access-road', timing.observation, true)
   const onHazards = vi.fn()
+  const onManualCamera = vi.fn()
   rerender(<GoogleReliefMap {...props} ref={camera} positions={positions} elapsed={timing.observation} reported
-    destinationPin={canyon} discovered={[scoutHazards[0].id]} onHazards={onHazards} />)
+    destinationPin={canyon} discovered={[scoutHazards[0].id]} onHazards={onHazards}
+    following="CH2019" onManualCamera={onManualCamera} staleAgeSeconds={{ QrX16: 5 }} />)
   const pins = scene.querySelectorAll<ReliefObservation>('test-relief-observation')
+  expect(scene).toHaveProperty('center', { lat: positions.CH2019[0], lng: positions.CH2019[1], altitude: 800 })
+  expect(scene.range).toBe(5100)
+  expect(scene.heading).toBe(45)
+  expect(pins[2].title).toContain('il y a 5 s')
+  fireEvent.wheel(scene)
+  expect(onManualCamera).toHaveBeenCalledOnce()
   expect(pins[0].position).toEqual({ lat: positions.explorer[0], lng: positions.explorer[1] })
   expect(pins[3].position).toEqual({ lat: observation.position[0], lng: observation.position[1] })
   const paths = [...scene.querySelectorAll<ReliefLine>('test-relief-line')].map((line) => line.path?.length)
@@ -109,6 +117,11 @@ it('reveals a ready 3D scene, updates the shared positions and handles runtime e
   fireEvent(pins[4], new Event('gmp-click'))
   expect(onHazards).toHaveBeenCalledOnce()
   const customRoute = makeTrack([camp, canyon])
+  const recordedTrail = [[camp, observation.position], [positions.QrX16, canyon]]
+  rerender(<GoogleReliefMap {...props} ref={camera} route={customRoute} recordedTrail={recordedTrail} />)
+  const rendered = [...scene.querySelectorAll<ReliefLine>('test-relief-line')].map((line) => line.path)
+  for (const segment of recordedTrail) expect(rendered).toContainEqual(segment.map(([lat, lng]) => ({ lat, lng })))
+  expect(rendered).not.toContainEqual(recordedTrail.flat().map(([lat, lng]) => ({ lat, lng })))
   rerender(<GoogleReliefMap {...props} ref={camera} route={customRoute} alternateVisible roverTarget={canyon} />)
   expect(scene.querySelectorAll('test-relief-line')).toHaveLength(2)
   expect([...scene.querySelectorAll<ReliefLine>('test-relief-line')].some((line) =>

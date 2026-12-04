@@ -8,7 +8,7 @@ describe('Pingu game route', () => {
   it('boots the engine on the page and tears it down on unmount', () => {
     const { unmount } = render(<Game />)
     expect(document.querySelector('.pingu-root')).not.toBeNull()
-    expect(screen.getByRole('link', { name: '← Cockpit' }).getAttribute('href')).toBe('#/')
+    expect(screen.getByRole('link', { name: 'Carte' }).getAttribute('href')).toBe('#/')
     expect(document.querySelector('.game-page footer')).not.toBeNull()
     unmount()
     expect(document.querySelector('.pingu-root')).toBeNull()
@@ -34,9 +34,13 @@ describe('Pingu game route', () => {
   it('allows the cockpit link to work during a run', () => {
     render(<Game />)
     fireEvent.click(screen.getByRole('button', { name: 'Start descending' }))
-    const exit = screen.getByRole('link', { name: '← Cockpit' })
+    const exit = screen.getByRole('link', { name: 'Carte' })
     const click = new MouseEvent('click', { bubbles: true, cancelable: true })
     exit.dispatchEvent(click)
     expect(click.defaultPrevented).toBe(false)
+    const challenge = screen.getByRole('link', { name: 'Cyber Escape Challenge' })
+    const transfer = new MouseEvent('click', { bubbles: true, cancelable: true })
+    challenge.dispatchEvent(transfer)
+    expect(transfer.defaultPrevented).toBe(false)
   })
 })

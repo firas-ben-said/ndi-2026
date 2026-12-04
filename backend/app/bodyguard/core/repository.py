@@ -143,8 +143,7 @@ class InMemoryStateRepository:
         self.custom_telemetry: TelemetryIn | None = None
         self.scenario_id: str | None = None
         self.scenario_since: datetime | None = None
-        raw_auto = os.getenv("BODYGUARD_AUTO_SIM", "").strip()
-        self.auto_simulation: bool = raw_auto == "1" if raw_auto else not bool(os.getenv("PYTEST_CURRENT_TEST"))
+        self.auto_simulation = os.getenv("BODYGUARD_AUTO_SIM", "").strip() == "1"
         self.auto_interval_s: int = 25
         self.next_random_at: datetime | None = None
         self.reports: dict[str, ManualReport] = {}

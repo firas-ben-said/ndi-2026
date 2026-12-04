@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact'
-import { Map as LeafletMap, Marker, latLng } from 'leaflet'
+import { Map as LeafletMap, Marker, Polyline, latLng } from 'leaflet'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { IncidentView, MissionView } from '../api'
+import type { IncidentView, MissionView, RobotReceipt, RobotTelemetry } from '../api'
 import { mockFetch } from '../test/fetch'
 import { bodyHealth, hydrationWarning } from '../test/fixtures'
 import { Cockpit } from './Cockpit'
@@ -37,6 +37,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  sessionStorage.removeItem('namib-scout-findings')
+  sessionStorage.removeItem('namib-dismissed-hazards')
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
@@ -94,6 +96,40 @@ it('requires confirmation for a simulated SOS and keeps the alert available afte
   expect(screen.getByRole('status').textContent).toMatch(/enregistré par Star Command/)
   click('Acquitter et revenir à la carte')
   expect(acknowledge).toHaveBeenCalledOnce()
+})
+
+it('shows the connected robot battery and stale status consistently in the fleet and detail', async () => {
+  const receipt: RobotReceipt = {
+    robot: 'QrX16',
+    received_at: '2026-12-04T05:00:00Z',
+    packet: {
+      sequence: 7,
+      observed_at: '2026-12-04T05:00:00Z',
+      position: canyon,
+      reading: { battery_pct: 42, signal_dbm: -63, water_l: null },
+      observation: null,
+      environment: null,
+    },
+  }
+  const feed: RobotTelemetry = {
+    devices: { QrX16: receipt },
+    history: [receipt],
+    observations: [],
+    server_time: '2026-12-04T05:00:10Z',
+    freshness_seconds: 10,
+  }
+  mockFetch((url) => ({ body: url === '/api/robots/telemetry' ? feed : null }))
+
+  render(<Cockpit />)
+  await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+  click('QrX16, Support rover, 42 percent battery')
+  expect(screen.getByText('Télémétrie du robot · Liaison active')).toBeTruthy()
+  expect(screen.getAllByText('42%')).toHaveLength(2)
+
+  feed.server_time = '2026-12-04T05:00:11Z'
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+  expect(screen.getByRole('button', { name: 'QrX16, Support rover, 42 percent battery · Liaison perdue' })).toBeTruthy()
+  expect(screen.getByText('Télémétrie du robot · Dernière position connue')).toBeTruthy()
 })
 
 it('joins a shared run, reads stale rover telemetry and acknowledges the wearable episode', async () => {
@@ -197,7 +233,7 @@ it('plays the field mission, records the scout alert and continues on the chosen
 })
 
 it('shares the selected route and exposes both robots in base camp', () => {
-  render(<Cockpit backToCockpit />)
+  render(<Cockpit />)
   fireEvent.click(screen.getByRole('radio', { name: 'Gravel track, 12 minutes' }))
   fireEvent.change(screen.getByRole('combobox', { name: 'Destination' }), { target: { value: 'dune' } })
   expect(screen.getByRole('heading', { name: 'Elim Dune' })).toBeTruthy()
@@ -213,7 +249,6 @@ it('shares the selected route and exposes both robots in base camp', () => {
   click('Back to mission')
   fireEvent.click(screen.getByTitle('Explorer'))
   expect(screen.getByRole('heading', { name: 'Explorer' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Back to cockpit' }).getAttribute('href')).toBe('#/')
 })
 
 it('switches basemaps and expands the phone map without changing the mission', () => {
@@ -256,6 +291,16 @@ it('keeps manual map navigation available while following on a narrow screen', (
   click('Follow explorer')
   click('Follow explorer')
   expect(follow.getAttribute('aria-pressed')).toBe('false')
+
+  const pan = vi.spyOn(LeafletMap.prototype, 'panTo')
+  fireEvent.change(screen.getByRole('combobox', { name: 'Cible de suivi' }), { target: { value: 'QrX16' } })
+  const followRover = screen.getByRole('button', { name: 'Follow QrX16' })
+  expect(followRover.getAttribute('aria-pressed')).toBe('true')
+  expect(pan).toHaveBeenCalledWith(actorPositions('access-road', 0, false).QrX16, { animate: false })
+  fireEvent.wheel(map)
+  expect(followRover.getAttribute('aria-pressed')).toBe('false')
+  click('Follow QrX16')
+  expect(followRover.getAttribute('aria-pressed')).toBe('true')
 })
 
 it('lets base camp and the field revisit the same observation', async () => {
@@ -307,8 +352,6 @@ it('starts a planned trip after a valid map pick and a new route check', () => {
   prepare()
   click('Choisir sur la carte')
 
-  act(() => { interactiveMap.fire('click', { latlng: latLng(-24.54, 15.85) }) })
-  expect(screen.getByRole('alert').textContent).toContain('Aucun trajet')
   act(() => { interactiveMap.fire('click', { latlng: latLng(canyon) }) })
   expect(screen.getByRole('heading', { name: 'Point sur la carte' })).toBeTruthy()
   expect(interactiveMap.getContainer().classList.contains('leaflet-container')).toBe(true)
@@ -390,7 +433,6 @@ it('lets a phone user choose an off-track point and send a rover to the same des
   const map = setView.mock.contexts[0] as LeafletMap
   const shell = document.getElementById('namib-expedition-map')!
   shell.scrollIntoView = scrollIntoView
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Exploration libre hors piste' }))
   click('Choisir une destination sur la carte')
   expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
   act(() => { map.fire('click', { latlng: latLng(-24.54, 15.85) }) })
@@ -403,7 +445,7 @@ it('lets a phone user choose an off-track point and send a rover to the same des
   expect(screen.getByText('En route')).toBeTruthy()
 })
 
-it.each([scoutHazards[0], scoutHazards[4]])('reports $id once and opens the simulated observation details', (hazard) => {
+it.each(scoutHazards.filter(({ id }) => ['soft-sand', 'rockfall', 'flood-wash', 'oryx', 'sandstorm'].includes(id)))('reports $id once and opens the simulated observation details', (hazard) => {
   const setView = vi.spyOn(LeafletMap.prototype, 'setView')
   render(<Cockpit />)
   const map = setView.mock.contexts[0] as LeafletMap
@@ -412,7 +454,7 @@ it.each([scoutHazards[0], scoutHazards[4]])('reports $id once and opens the simu
   act(() => { map.fire('click', { latlng: latLng(hazard.position) }) })
   click('Confirmer l’envoi')
   act(() => { vi.advanceTimersByTime(20_000) })
-  fireEvent.click(screen.getByRole('button', { name: /signalement/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^\d+ signalement/ }))
   expect(screen.getByRole('heading', { name: 'Signalements du robot' })).toBeTruthy()
   expect(screen.getAllByText(hazard.detail)).toHaveLength(1)
 })
@@ -438,14 +480,16 @@ it('moves the explorer directly to the replay position when reduced motion is en
   expect(actors[0].getLatLng().equals(latLng(expected))).toBe(true)
 })
 
-it('keeps the explorer position when changing destination during a paused walk', () => {
+it('keeps the explorer position and walked trail when changing destination during a paused walk', () => {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' }))
   const views = vi.spyOn(LeafletMap.prototype, 'setView')
   render(<Cockpit />)
   const map = views.mock.contexts[0] as LeafletMap
   const markers: Marker[] = []
+  const walked: Polyline[] = []
   map.eachLayer((layer) => {
     if (layer instanceof Marker && layer.options.title === 'Explorer') markers.push(layer)
+    if (layer instanceof Polyline && layer.options.className === 'namib-traveled-line') walked.push(layer)
   })
   const [explorer] = markers
   prepare()
@@ -453,13 +497,17 @@ it('keeps the explorer position when changing destination during a paused walk',
   act(() => { vi.advanceTimersByTime(timing.tick * 10) })
   click('Pause mission')
   const position = explorer.getLatLng()
+  const previousTrail = walked[0].getLatLngs()
   click('Changer de destination')
   act(() => { map.fire('click', { latlng: latLng(canyon) }) })
   expect(explorer.getLatLng().equals(position)).toBe(true)
+  expect(walked[0].getLatLngs()).toEqual([previousTrail])
   expect(screen.getByText('Nouvel itinéraire depuis votre position.')).toBeTruthy()
   click('Resume mission')
   act(() => { vi.advanceTimersByTime(timing.tick * 2) })
   expect(explorer.getLatLng().equals(position)).toBe(false)
+  const [updated] = walked[0].getLatLngs() as ReturnType<typeof latLng>[][]
+  expect(updated.slice(0, previousTrail.length)).toEqual(previousTrail)
 })
 
 it('scans the remaining route and shows mapped coverage without moving the explorer', () => {
@@ -473,4 +521,39 @@ it('scans the remaining route and shows mapped coverage without moving the explo
   expect(coverage.value).toBeGreaterThan(0)
   click('Back to mission')
   expect(screen.getByRole('button', { name: 'Start mission' })).toBeTruthy()
+})
+
+it('opens the journal on the map and can plan past the local trail network', () => {
+  render(<Cockpit />)
+  click('Dunes de Sossusvlei')
+  expect(screen.getByText('Trajet direct simulé. Terrain et dangers non évalués.')).toBeTruthy()
+  const journal = screen.getAllByRole('button', { name: 'Journal de mission' }).at(-1)!
+  fireEvent.click(journal)
+  expect(screen.getByRole('heading', { name: 'Journal de mission' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Interactive expedition map' })).toBeTruthy()
+})
+
+it('preserves the selected waypoints when drawing a custom path over unmapped terrain', () => {
+  const view = vi.spyOn(LeafletMap.prototype, 'setView')
+  render(<Cockpit />)
+  const map = view.mock.contexts[0] as LeafletMap
+  const first = latLng(-24.53, 15.83)
+  const second = latLng(-24.54, 15.79)
+
+  click('Tracer mon parcours')
+  expect((screen.getByRole('button', { name: 'Utiliser le tracé' }) as HTMLButtonElement).disabled).toBe(true)
+  act(() => { map.fire('click', { latlng: first }) })
+  act(() => { map.fire('click', { latlng: second }) })
+  expect(screen.getByText('2 points · Touchez pour continuer.')).toBeTruthy()
+  click('Retirer le point')
+  expect(screen.getByText('1 point · Touchez pour continuer.')).toBeTruthy()
+  act(() => { map.fire('click', { latlng: second }) })
+  click('Utiliser le tracé')
+  expect(screen.getByText('Parcours personnalisé')).toBeTruthy()
+  expect(screen.getByText('Tracé simulé entre vos points. Terrain et dangers non évalués.')).toBeTruthy()
+  const layers: Polyline[] = []
+  map.eachLayer((layer) => { if (layer instanceof Polyline) layers.push(layer) })
+  const remaining = layers.find((layer) => layer.options.color === '#145ee8')
+  expect(remaining?.getLatLngs()).toContainEqual(first)
+  expect(remaining?.getLatLngs().at(-1)).toEqual(second)
 })
