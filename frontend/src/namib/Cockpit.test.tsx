@@ -256,6 +256,16 @@ it('keeps manual map navigation available while following on a narrow screen', (
   click('Follow explorer')
   click('Follow explorer')
   expect(follow.getAttribute('aria-pressed')).toBe('false')
+
+  const pan = vi.spyOn(LeafletMap.prototype, 'panTo')
+  fireEvent.change(screen.getByRole('combobox', { name: 'Cible de suivi' }), { target: { value: 'QrX16' } })
+  const followRover = screen.getByRole('button', { name: 'Follow QrX16' })
+  expect(followRover.getAttribute('aria-pressed')).toBe('true')
+  expect(pan).toHaveBeenCalledWith(actorPositions('access-road', 0, false).QrX16, { animate: false })
+  fireEvent.wheel(map)
+  expect(followRover.getAttribute('aria-pressed')).toBe('false')
+  click('Follow QrX16')
+  expect(followRover.getAttribute('aria-pressed')).toBe('true')
 })
 
 it('lets base camp and the field revisit the same observation', async () => {

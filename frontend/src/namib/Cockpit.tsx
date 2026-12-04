@@ -94,13 +94,16 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
   const positions = actorPositions(missionTrack, elapsed, reported)
   const selectedRobot = robots.find((robot) => robot.id === panel)
   const selectedDevice = selectedRobot ? demo?.devices[selectedRobot.id] : undefined
+  const staleAgeSeconds: Partial<Record<ActorId, number>> = {}
+  if (demo?.devices.wearable?.stale) staleAgeSeconds.explorer = demo.devices.wearable.age_seconds
   const activeOrder = selectedRobot ? orders[selectedRobot.id] : undefined
   const anyRoverMoving = Object.values(orders).some((order) => roverMoving(order, now))
   for (const { id } of robots) {
     const order = orders[id]
     if (order) positions[id] = roverPosition(order, positions.explorer, now)
-    const reading = demo?.devices[id]?.reading
-    if (reading) positions[id] = reading.position
+    const device = demo?.devices[id]
+    if (device) positions[id] = device.reading.position
+    if (device?.stale) staleAgeSeconds[id] = device.age_seconds
   }
   if (demo?.devices.wearable) positions.explorer = demo.devices.wearable.reading.position
   const explorerPosition = useRef(positions.explorer)
@@ -335,7 +338,7 @@ export function Cockpit({ backToCockpit = false, healthView = false }: { backToC
         <span className="namib-sim"><span /> Simulation</span>
       </header>
       <main className={`namib-workspace${selectedRobot && sheetOpen ? ' is-robot-sheet' : ''}${panel === 'explorer' && demo?.health ? ' is-health-sheet' : ''}`} id="main">
-        <MissionMap route={missionTrack} positions={positions} reported={reported} alternateVisible={panel === 'preview'}
+        <MissionMap route={missionTrack} positions={positions} staleAgeSeconds={staleAgeSeconds} reported={reported} alternateVisible={panel === 'preview'}
           elapsed={elapsed} playing={playing || anyRoverMoving} canFollow={view === 'field' && panel !== 'incident' && panel !== 'preview' && !arrived}
           selectedActor={panel === 'explorer' || panel === 'CH2019' || panel === 'QrX16' ? panel : null}
           comparisonTrack={comparisonTrack}

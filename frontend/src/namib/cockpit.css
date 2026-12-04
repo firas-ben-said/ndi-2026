@@ -144,6 +144,7 @@
 .namib-actor--explorer .namib-actor-label { top: 2px; }
 .namib-label-hidden:not(:focus-visible):not(:hover) .namib-actor-label { visibility: hidden; }
 .namib-actor-selected .namib-actor-label { background: var(--pine); color: #fffdf8; }
+.namib-actor-stale .namib-actor-label { background: #6f4b24; color: #fffaf2; }
 .namib-actor-heading {
   display: none; position: absolute; z-index: -1; left: 26px; top: 46px; width: 18px; height: 22px;
   transform: rotate(var(--actor-heading, 0deg)); transform-origin: 50% 100%;
@@ -379,7 +380,10 @@
   .namib .namib-map-destination { min-height: 44px; margin: 4px 10px; }
 }
 
-.namib-map-secondary-tools { display: grid; gap: 6px; }
+.namib-map-secondary-tools { display: grid; gap: 6px; justify-items: end; }
+.namib-map-tools { justify-items: end; }
+.namib-follow { display: flex; align-items: center; gap: 6px; }
+.namib-follow select { min-height: 44px; max-width: 8.25rem; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--pine); padding: 0 7px; font: inherit; }
 .namib-map-tools .namib-map-tool-toggle { display: none; }
 @media (max-width: 700px) {
   .namib-map-shell { height: max(65dvh, calc(100dvh - 233px)); }

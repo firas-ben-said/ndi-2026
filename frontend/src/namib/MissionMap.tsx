@@ -38,6 +38,7 @@ export type MissionMapProps = {
   comparisonTrack?: Exclude<MissionTrack, string>
   reported: boolean
   positions: Record<ActorId, Coordinate>
+  staleAgeSeconds?: Partial<Record<ActorId, number>>
   destinationPin?: Coordinate
   picker: 'track' | 'free' | 'rover' | null
   roverTarget?: Coordinate
@@ -67,7 +68,9 @@ export function MissionMap(props: MissionMapProps) {
   const lines = useRef<RouteLayers | null>(null)
   const cameraMoved = useRef(false)
   const current = useRef(props)
-  const [following, setFollowing] = useState(false)
+  const [following, setFollowing] = useState<ActorId | null>(null)
+  const [followSelection, setFollowSelection] = useState<ActorId>('explorer')
+  const trackedActor = props.canFollow && !props.picker ? following : null
   const [basemap, setBasemap] = useState<'satellite' | 'streets'>('satellite')
   const [expanded, setExpanded] = useState(false)
   const [mapToolsOpen, setMapToolsOpen] = useState(false)
@@ -79,7 +82,7 @@ export function MissionMap(props: MissionMapProps) {
 
   const pauseFollow = useCallback(() => {
     cameraMoved.current = true
-    setFollowing(false)
+    setFollowing(null)
   }, [])
 
   useEffect(() => {
@@ -216,7 +219,7 @@ export function MissionMap(props: MissionMapProps) {
     if (!instance) return
     const prefersInstant = !props.playing || prefersReducedMotion()
     const origins: Partial<Record<ActorId, Coordinate>> = {}
-    const priority = props.selectedActor ?? 'explorer'
+    const priority = trackedActor ?? props.selectedActor ?? 'explorer'
     const focusPoint = instance.latLngToContainerPoint(props.positions[priority])
     const hazardPoint = props.reported ? instance.latLngToContainerPoint(observation.position) : null
     for (const id of actors) {
@@ -224,7 +227,8 @@ export function MissionMap(props: MissionMapProps) {
       const from = item?.getLatLng()
       if (!item || !from) continue
       const target = props.positions[id]
-      origins[id] = [from.lat, from.lng]
+      const staleAge = props.staleAgeSeconds?.[id]
+      origins[id] = staleAge === undefined ? [from.lat, from.lng] : target
       const element = item.getElement()
       if (!element) continue
       const point = instance.latLngToContainerPoint(target)
@@ -232,8 +236,11 @@ export function MissionMap(props: MissionMapProps) {
       const lowerPriority = id !== priority && id !== 'explorer'
       element.classList.toggle('namib-label-hidden', Boolean(lowerPriority && crowded))
       element.classList.toggle('namib-actor-selected', props.selectedActor === id)
+      element.classList.toggle('namib-actor-stale', staleAge !== undefined)
+      element.title = staleAge === undefined ? actorNames[id] : `${actorNames[id]} · Dernière position il y a ${staleAge} s`
+      if (staleAge !== undefined) element.classList.remove('namib-heading-visible')
       item.setZIndexOffset(id === priority ? 490 : 390)
-      if (!prefersInstant && (target[0] !== from.lat || target[1] !== from.lng)) {
+      if (staleAge === undefined && !prefersInstant && (target[0] !== from.lat || target[1] !== from.lng)) {
         const radians = Math.atan2((target[1] - from.lng) * Math.cos(target[0] * Math.PI / 180), target[0] - from.lat)
         element.style.setProperty('--actor-heading', `${radians * 180 / Math.PI}deg`)
         element.classList.add('namib-heading-visible')
@@ -245,10 +252,10 @@ export function MissionMap(props: MissionMapProps) {
         const from = origins[id]
         if (from) markers.current[id]?.setLatLng(interpolate(from, props.positions[id], progress))
       }
-      if (following && props.canFollow && instance) {
+      if (trackedActor) {
         const { x, y } = instance.getSize()
-        const explorer = markers.current.explorer?.getLatLng()
-        if (explorer) instance.panInside(explorer, { padding: [Math.round(x * 0.24), Math.round(y * 0.25)], animate: false })
+        const tracked = markers.current[trackedActor]?.getLatLng()
+        if (tracked) instance.panInside(tracked, { padding: [Math.round(x * 0.24), Math.round(y * 0.25)], animate: false })
       }
     }
 
@@ -266,7 +273,7 @@ export function MissionMap(props: MissionMapProps) {
     }
     frame = window.requestAnimationFrame(step)
     return () => window.cancelAnimationFrame(frame)
-  }, [props.positions, props.playing, props.reported, props.selectedActor, props.canFollow, following])
+  }, [props.positions, props.playing, props.reported, props.selectedActor, props.staleAgeSeconds, trackedActor])
 
   useEffect(() => {
     const paths = lines.current
@@ -333,7 +340,6 @@ export function MissionMap(props: MissionMapProps) {
     setGoogleMode(mode)
     setGoogleReady(false)
     setGoogleError(null)
-    setFollowing(false)
   }
 
   function showLocal(layer: typeof basemap) {
@@ -348,14 +354,11 @@ export function MissionMap(props: MissionMapProps) {
     setGoogleReady(false)
   }
 
-  function toggleFollow() {
-    if (following) {
-      pauseFollow()
-      return
-    }
-    cameraMoved.current = false
-    setFollowing(true)
-    if (!remoteVisible) leaflet.current?.panTo(props.positions.explorer, { animate: !prefersReducedMotion() })
+  function follow(actor: ActorId) {
+    cameraMoved.current = true
+    setFollowSelection(actor)
+    setFollowing(actor)
+    if (!remoteVisible) leaflet.current?.panTo(props.positions[actor], { animate: false })
   }
 
   function activeGoogleControls() {
@@ -373,9 +376,9 @@ export function MissionMap(props: MissionMapProps) {
     <div id="namib-expedition-map" className={`namib-map-shell${expanded ? ' is-expanded' : ''}${props.picker ? ' is-picking' : ''}${remoteVisible ? ' is-google' : ''}`}>
       <div ref={container} className="namib-map" role="region" aria-hidden={remoteVisible} aria-label="Interactive expedition map" />
       {googleMode === 'satellite' && googleKey && <GoogleSatelliteMap {...props} apiKey={googleKey} ref={googleControls}
-        following={following} onManualCamera={pauseFollow} onReady={() => setGoogleReady(true)} onUnavailable={googleUnavailable} />}
+        following={trackedActor} onManualCamera={pauseFollow} onReady={() => setGoogleReady(true)} onUnavailable={googleUnavailable} />}
       {googleMode === 'relief' && googleKey && <GoogleReliefMap {...props} apiKey={googleKey} ref={reliefControls} suspended={reliefPicking}
-        onReady={() => setGoogleReady(true)} onUnavailable={googleUnavailable} />}
+        following={trackedActor} onManualCamera={pauseFollow} onReady={() => setGoogleReady(true)} onUnavailable={googleUnavailable} />}
       {googleMode && !googleReady && !reliefPicking && <p className="namib-pick-hint" role="status">
         {googleMode === 'relief' ? 'Chargement du relief 3D…' : 'Loading Google satellite…'}
       </p>}
@@ -415,11 +418,11 @@ export function MissionMap(props: MissionMapProps) {
         <a href={earthUrl} target="_blank" rel="noreferrer" aria-label="Google Earth">Earth ↗</a>
       </div>
       {googleMode === 'relief' && remoteVisible && <div className="namib-basemaps namib-relief-tools" role="group" aria-label="Caméra 3D" lang="fr">
-        <button type="button" onClick={() => reliefControls.current?.tilt()}>Incliner</button>
-        <button type="button" title="Tourner à gauche" aria-label="Tourner à gauche" onClick={() => reliefControls.current?.rotate(false)}>
+        <button type="button" onClick={() => { pauseFollow(); reliefControls.current?.tilt() }}>Incliner</button>
+        <button type="button" title="Tourner à gauche" aria-label="Tourner à gauche" onClick={() => { pauseFollow(); reliefControls.current?.rotate(false) }}>
           <Icon name="reset" size={17} />
         </button>
-        <button type="button" title="Tourner à droite" aria-label="Tourner à droite" onClick={() => reliefControls.current?.rotate(true)}>
+        <button type="button" title="Tourner à droite" aria-label="Tourner à droite" onClick={() => { pauseFollow(); reliefControls.current?.rotate(true) }}>
           <span className="namib-rotate-right"><Icon name="reset" size={17} /></span>
         </button>
       </div>}
@@ -431,13 +434,18 @@ export function MissionMap(props: MissionMapProps) {
         <div className={`namib-map-secondary-tools${mapToolsOpen ? ' is-open' : ''}`} id="namib-map-secondary-tools">
           <button type="button" title="Zoom in" aria-label="Zoom in" onClick={() => zoom(true)}><Icon name="plus" /></button>
           <button type="button" title="Zoom out" aria-label="Zoom out" onClick={() => zoom(false)}><Icon name="minus" /></button>
-          {props.canFollow && (googleMode !== 'relief' || reliefPicking) && (
-            <button type="button" title="Follow explorer" aria-label="Follow explorer" aria-pressed={following} onClick={toggleFollow}><Icon name="locate" /></button>
-          )}
+          {props.canFollow && !props.picker && <div className="namib-follow" lang="fr">
+            <select aria-label="Cible de suivi" value={followSelection} onChange={(event) => follow(event.currentTarget.value as ActorId)}>
+              <option value="explorer">Explorateur</option>
+              {actors.filter((id) => id !== 'explorer').map((id) => <option key={id} value={id}>{actorNames[id]}</option>)}
+            </select>
+            <button type="button" title={followSelection === 'explorer' ? 'Follow explorer' : `Follow ${actorNames[followSelection]}`}
+              aria-pressed={following !== null} onClick={() => following ? pauseFollow() : follow(followSelection)}><Icon name="locate" /></button>
+          </div>}
         </div>
         <button type="button" title="Recenter on route" aria-label="Recenter on route" onClick={() => {
           cameraMoved.current = false
-          setFollowing(false)
+          setFollowing(null)
           if (remoteVisible) activeGoogleControls()?.frame()
           else frameRoute()
         }}><Icon name="map" /></button>

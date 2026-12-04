@@ -13,6 +13,8 @@ export type GoogleReliefControls = GoogleMapControls & {
 type Props = MissionMapProps & {
   apiKey: string
   suspended?: boolean
+  following?: ActorId | null
+  onManualCamera?: () => void
   onReady: () => void
   onUnavailable: () => void
 }
@@ -80,6 +82,13 @@ export const GoogleReliefMap = forwardRef<GoogleReliefControls, Props>(function 
     const unavailable = () => { if (!signal.aborted) latest.current.onUnavailable() }
     const timeout = window.setTimeout(unavailable, 32000)
     window.addEventListener(authFailureEvent, unavailable, { signal })
+    const manualCamera = () => latest.current.onManualCamera?.()
+    container.addEventListener('wheel', manualCamera, { signal, capture: true, passive: true })
+    container.addEventListener('touchmove', manualCamera, { signal, capture: true, passive: true })
+    container.addEventListener('pointermove', (event) => { if (event.buttons) manualCamera() }, { signal, capture: true })
+    container.addEventListener('keydown', (event) => {
+      if (['+', '-', '=', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) manualCamera()
+    }, { signal, capture: true })
 
     loadMaps(latest.current.apiKey).then(async () => {
       const [{ Map3DElement, Marker3DInteractiveElement, Marker3DElement, Polyline3DElement }, { PinElement }] = await Promise.all([
@@ -158,12 +167,25 @@ export const GoogleReliefMap = forwardRef<GoogleReliefControls, Props>(function 
     const comparison = props.alternateVisible ? routes['gravel-track'].points : props.comparisonTrack?.points
     updateLine(active.alternate, comparison ?? [])
     updateLine(active.scanned, props.scoutTrail ?? [])
-    for (const [id, pin] of active.pins) placePin(pin, props.positions[id])
+    for (const [id, pin] of active.pins) {
+      const staleAge = props.staleAgeSeconds?.[id]
+      pin.label = staleAge === undefined ? actorNames[id] : `${actorNames[id]} · ${staleAge} s`
+      pin.title = staleAge === undefined ? actorNames[id] : `${actorNames[id]} · Dernière position il y a ${staleAge} s`
+      placePin(pin, props.positions[id])
+    }
     placePin(active.sighting, props.reported ? observation.position : undefined)
     scoutHazards.forEach(({ id, position }, index) => placePin(active.hazards[index], props.discovered?.includes(id) ? position : undefined))
     placePin(active.destination, props.destinationPin)
     placePin(active.roverTarget, props.roverTarget)
   }, [ready, props])
+
+  const [followLat, followLng] = props.following ? props.positions[props.following] : []
+  useEffect(() => {
+    const map = scene.current?.map
+    if (ready && map && props.canFollow && !props.suspended && followLat !== undefined && followLng !== undefined) {
+      map.center = { lat: followLat, lng: followLng, altitude: map.center?.altitude ?? 0 }
+    }
+  }, [ready, props.canFollow, props.suspended, followLat, followLng])
 
   const visible = ready && !props.suspended
   return <div ref={node} className={`namib-google-map namib-relief-map${visible ? ' is-ready' : ''}`}

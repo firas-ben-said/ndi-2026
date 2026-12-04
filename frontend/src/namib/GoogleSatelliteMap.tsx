@@ -8,7 +8,7 @@ import { authFailureEvent, latLng, loadMaps, type GoogleMapControls } from './go
 
 type Props = MissionMapProps & {
   apiKey: string
-  following: boolean
+  following: ActorId | null
   onManualCamera: () => void
   onReady: () => void
   onUnavailable: () => void
@@ -181,6 +181,9 @@ export const GoogleSatelliteMap = forwardRef<GoogleMapControls, Props>(function 
       marker.position = latLng(props.positions[id])
       if (marker.map !== map) marker.map = map
       marker.classList.toggle('namib-actor-selected', props.selectedActor === id)
+      const staleAge = props.staleAgeSeconds?.[id]
+      marker.classList.toggle('namib-actor-stale', staleAge !== undefined)
+      marker.title = staleAge === undefined ? actorNames[id] : `${actorNames[id]} · Dernière position il y a ${staleAge} s`
     }
     for (const [marker, position] of [
       [items.destination, props.destinationPin],
@@ -197,7 +200,8 @@ export const GoogleSatelliteMap = forwardRef<GoogleMapControls, Props>(function 
     items.patrol.setRadius(props.patrolRadius ?? 0)
     items.patrol.setVisible(Boolean(props.patrolRadius))
     if (props.following && props.canFollow) {
-      const position = latLng(props.positions.explorer)
+      manuallyMoved.current = true
+      const position = latLng(props.positions[props.following])
       const center = map.getCenter()
       if (!center?.equals(position)) map.setCenter(position)
     }
