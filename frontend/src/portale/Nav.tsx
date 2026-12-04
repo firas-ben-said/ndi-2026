@@ -25,6 +25,9 @@ export function Nav({ theme }: { theme: 'light' | 'dark' }) {
         ))}
       </nav>
       <div className={s.right}>
+        <a className={s.account} href="#/game">
+          <span className={`t ${s.ui}`}>Pingu</span>
+        </a>
         <a className={s.account} href="#/">
           <img className={s.icon} src={`${ASSET}/icon-account.svg`} alt="" />
           <span className={`t ${s.ui}`}>Cockpit</span>
