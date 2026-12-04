@@ -6,6 +6,10 @@
 .checklist-tasks { margin: 0 0 1.5rem; padding: 0; list-style: none; border-top: 1px solid var(--checklist-line); }
 .checklist-tasks .task { min-height: 62px; padding: .6rem 0; border-bottom: 1px solid var(--checklist-line); }
 .field-checklist button, .field-checklist select, .field-checklist input:not([type='checkbox']) { min-height: 44px; }
+.field-checklist .task button { background: #e6efe1; color: #103d2c; }
+.field-checklist .task button:hover { background: #d3e3ce; }
+.field-checklist button[type='submit'] { background: #103d2c; color: #fffdf5; font-weight: 750; }
+.field-checklist button[type='submit']:hover { background: #20533e; }
 .checklist-form { border-top: 1px solid var(--checklist-line); padding-block: .9rem; }
 .checklist-form fieldset .inline { min-height: 44px; }
 .checklist-result { border-radius: 10px; padding: .85rem; background: #e6efe1; }

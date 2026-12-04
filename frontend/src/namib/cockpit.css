@@ -387,6 +387,7 @@
   }
   .namib .namib-sheet-toggle.is-warning { background: #fff2d7; color: #5f370d; }
   .namib .namib-panel { padding: 8px 12px; }
+  .namib .namib-panel .namib-back { top: 58px; }
   .namib-sheet-details { padding: 10px 4px; }
   .namib-panel:not(.is-sheet-open) .namib-sheet-details { display: none; }
   .namib-workspace:not(.is-robot-sheet) .namib-fleet { display: none; }

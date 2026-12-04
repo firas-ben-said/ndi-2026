@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'preact/compat'
+import { createPortal } from 'react-dom'
 import { api, type EscapeRecord } from '../api'
 import { EscapeGame } from './EscapeGame'
 import './escape.css'
