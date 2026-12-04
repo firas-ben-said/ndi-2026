@@ -38,3 +38,8 @@ curl localhost:8080/      # version terminal
 
 - Cockpit, alertes, check-list de sortie et télé-assistance vie pour un explorateur seul dans le désert.
 - Capteurs simulés de façon déterministe (`backend/app/simulator.py`).
+
+## Pour le jury
+
+- Code : `backend/app/` (FastAPI) et `frontend/src/` (React/Preact).
+- Règles d'équipe : [REGLES_EQUIPE.md](../REGLES_EQUIPE.md).
