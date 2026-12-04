@@ -26,6 +26,7 @@ from app import (
     mcp,
     middleware,
     mission_telemetry,
+    robot_telemetry,
     textmode,
     vigilance,
 )
@@ -81,6 +82,7 @@ def create_app(
     app.state.clock = clock
     app.state.sim = sim or Simulator()
     app.state.mission = mission_telemetry.MissionStore()
+    app.state.robot_telemetry = robot_telemetry.RobotTelemetryStore()
     app.state.alerts = alerts.AlertStore()
     app.state.checklist = checklist.ChecklistStore()
     app.state.vigilance = vigilance.VigilanceStore()
@@ -107,6 +109,7 @@ def create_app(
         incidents,
         mcp,
         mission_telemetry,
+        robot_telemetry,
     ):
         app.include_router(module.router)
 
