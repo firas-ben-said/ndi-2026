@@ -43,7 +43,8 @@ export type MissionMapProps = {
   staleAgeSeconds?: Partial<Record<ActorId, number>>
   actorTrails?: Partial<Record<ActorId, Coordinate[][]>>
   destinationPin?: Coordinate
-  picker: 'track' | 'free' | 'rover' | null
+  picker: 'track' | 'free' | 'rover' | 'draw' | null
+  drawing?: { count: number; confirm: () => void; undo: () => void; cancel: () => void }
   roverTarget?: Coordinate
   patrolRadius?: number
   destinationError: boolean
@@ -138,7 +139,7 @@ export function MissionMap(props: MissionMapProps) {
     instance.on('dragstart dblclick', pauseFollow)
     instance.on('click', ({ latlng }) => {
       if (current.current.picker) {
-        const point = latlng.wrap()
+        const point = Math.abs(latlng.lng) > 180 ? latlng.wrap() : latlng
         current.current.onDestination([point.lat, point.lng])
       }
     })
@@ -437,10 +438,23 @@ export function MissionMap(props: MissionMapProps) {
       {googleError && <p className="namib-pick-hint" role="alert">
         {googleError === 'relief' ? 'Relief 3D indisponible. La carte reste accessible.' : 'Google satellite unavailable. Showing the local map.'}
       </p>}
-      {props.picker && <p className="namib-pick-hint" lang="fr" role={props.destinationError ? 'alert' : 'status'}>
-        {props.destinationError ? 'Aucun trajet ici. Touchez une piste ou activez l’exploration libre.'
+      {props.drawing ? (
+        <div className="namib-pick-hint namib-draw-controls" lang="fr">
+          <p role={props.destinationError ? 'alert' : 'status'}>{
+            props.destinationError ? 'Choisissez un point à au moins 10 m du précédent.'
+              : props.drawing.count ? `${props.drawing.count} point${props.drawing.count > 1 ? 's' : ''} · Touchez pour continuer.`
+                : 'Touchez la carte pour ajouter votre premier point.'
+          }</p>
+          <div>
+            <button type="button" onClick={props.drawing.cancel}>Annuler</button>
+            <button type="button" onClick={props.drawing.undo} disabled={!props.drawing.count}>Retirer le point</button>
+            <button type="button" onClick={props.drawing.confirm} disabled={!props.drawing.count}>Utiliser le tracé</button>
+          </div>
+        </div>
+      ) : props.picker && <p className="namib-pick-hint" lang="fr" role={props.destinationError ? 'alert' : 'status'}>
+        {props.destinationError ? 'Choisissez un autre point à au moins 10 m du départ.'
           : props.picker === 'rover' ? 'Touchez la carte pour choisir l’objectif du robot.'
-            : props.picker === 'free' ? 'Touchez la carte pour choisir un point à explorer.' : 'Touchez une piste pour choisir la destination.'}
+            : 'Touchez n’importe quel point, sur une piste ou en dehors.'}
       </p>}
       <div className="namib-basemaps namib-layer-controls" role="group" aria-label="Basemap">
         <div className="namib-basemaps-desktop">
@@ -516,7 +530,7 @@ export function MissionMap(props: MissionMapProps) {
           <i className="namib-line-sample is-traveled" />{recordedTrail ? `Trace · ${trailActor === 'explorer' ? 'Explorateur' : actorNames[trailActor]}` : 'Traveled'}
         </span>}
         {props.elapsed < timing.arrival && <span><i className="namib-line-sample" />Remaining</span>}
-        {(props.alternateVisible || props.comparisonTrack) && <span><i className={`namib-line-sample ${googleMode === 'relief' && remoteVisible ? 'is-relief-alternate' : 'is-dashed'}`} />Alternate</span>}
+        {(props.alternateVisible || props.comparisonTrack) && <span><i className={`namib-line-sample ${googleMode === 'relief' && remoteVisible ? 'is-relief-alternate' : 'is-dashed'}`} />{props.drawing ? 'Tracé en cours' : 'Alternate'}</span>}
       </div>
       {!remoteVisible && <div className="namib-map-credit">
         {basemap === 'satellite' ? <>

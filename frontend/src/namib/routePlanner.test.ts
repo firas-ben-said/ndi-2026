@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { camp, canyon, dune, interpolate, routeProgress, routes, timing } from './mission'
-import { planDestination } from './routePlanner'
+import { planCustomTrack, planDestination } from './routePlanner'
 
 it('offers a faster canyon trip and a longer route along less exposed tracks', () => {
   const plan = planDestination(canyon)
@@ -65,4 +65,12 @@ it('keeps a free-roam detour anchored to the current position', () => {
   const origin = canyon
   const destination: [number, number] = [-24.54, 15.85]
   expect(planDestination(destination, true, origin)?.options[0].track.points).toEqual([origin, destination])
+})
+
+it('uses every waypoint in order and rejects repeated or invalid ones', () => {
+  const waypoints: [number, number][] = [[-24.53, 15.83], [-24.54, 15.79]]
+  expect(planCustomTrack(waypoints)?.options[0].track.points).toEqual([camp, ...waypoints])
+  expect(planCustomTrack([])).toBeNull()
+  expect(planCustomTrack([waypoints[0], waypoints[0]])).toBeNull()
+  expect(planCustomTrack([waypoints[0], [0, 181]])).toBeNull()
 })

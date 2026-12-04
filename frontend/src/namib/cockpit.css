@@ -442,3 +442,19 @@
 .namib-wildlife a { display: block; color: var(--muted); font-size: 11px; }
 .namib-sector-options { display: flex; flex-wrap: wrap; gap: 6px; }
 .namib-sector-options .namib-secondary { min-height: 44px; }
+
+.namib-draw-controls { pointer-events: auto; }
+.namib-draw-controls p { margin: 0 0 6px; }
+.namib-draw-controls div { display: flex; flex-wrap: wrap; gap: 4px; }
+.namib-draw-controls button {
+  min-height: 44px;
+  padding: 0 7px;
+  border: 1px solid #bfcabc;
+  border-radius: 6px;
+  color: #143e2b;
+  background: #f6f8f3;
+  font: inherit;
+  font-weight: 700;
+}
+.namib-draw-controls button:last-child { color: white; background: #205439; }
+.namib-draw-controls button:disabled { opacity: 0.5; }

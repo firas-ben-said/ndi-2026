@@ -318,8 +318,6 @@ it('starts a planned trip after a valid map pick and a new route check', () => {
   prepare()
   click('Choisir sur la carte')
 
-  act(() => { interactiveMap.fire('click', { latlng: latLng(-24.54, 15.85) }) })
-  expect(screen.getByRole('alert').textContent).toContain('Aucun trajet')
   act(() => { interactiveMap.fire('click', { latlng: latLng(canyon) }) })
   expect(screen.getByRole('heading', { name: 'Point sur la carte' })).toBeTruthy()
   expect(interactiveMap.getContainer().classList.contains('leaflet-container')).toBe(true)
@@ -401,7 +399,6 @@ it('lets a phone user choose an off-track point and send a rover to the same des
   const map = setView.mock.contexts[0] as LeafletMap
   const shell = document.getElementById('namib-expedition-map')!
   shell.scrollIntoView = scrollIntoView
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Exploration libre hors piste' }))
   click('Choisir une destination sur la carte')
   expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
   act(() => { map.fire('click', { latlng: latLng(-24.54, 15.85) }) })
@@ -500,4 +497,29 @@ it('opens the journal on the map and can plan past the local trail network', () 
   fireEvent.click(journal)
   expect(screen.getByRole('heading', { name: 'Journal de mission' })).toBeTruthy()
   expect(screen.getByRole('region', { name: 'Interactive expedition map' })).toBeTruthy()
+})
+
+it('preserves the selected waypoints when drawing a custom path over unmapped terrain', () => {
+  const view = vi.spyOn(LeafletMap.prototype, 'setView')
+  render(<Cockpit />)
+  const map = view.mock.contexts[0] as LeafletMap
+  const first = latLng(-24.53, 15.83)
+  const second = latLng(-24.54, 15.79)
+
+  click('Tracer mon parcours')
+  expect((screen.getByRole('button', { name: 'Utiliser le tracé' }) as HTMLButtonElement).disabled).toBe(true)
+  act(() => { map.fire('click', { latlng: first }) })
+  act(() => { map.fire('click', { latlng: second }) })
+  expect(screen.getByText('2 points · Touchez pour continuer.')).toBeTruthy()
+  click('Retirer le point')
+  expect(screen.getByText('1 point · Touchez pour continuer.')).toBeTruthy()
+  act(() => { map.fire('click', { latlng: second }) })
+  click('Utiliser le tracé')
+  expect(screen.getByText('Parcours personnalisé')).toBeTruthy()
+  expect(screen.getByText('Tracé simulé entre vos points. Terrain et dangers non évalués.')).toBeTruthy()
+  const layers: Polyline[] = []
+  map.eachLayer((layer) => { if (layer instanceof Polyline) layers.push(layer) })
+  const remaining = layers.find((layer) => layer.options.color === '#145ee8')
+  expect(remaining?.getLatLngs()).toContainEqual(first)
+  expect(remaining?.getLatLngs().at(-1)).toEqual(second)
 })

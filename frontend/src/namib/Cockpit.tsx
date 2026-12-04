@@ -14,7 +14,7 @@ import { FieldConditions } from './FieldConditions'
 import { useDeviceGps } from './useDeviceGps'
 import { actorPositions, destinations, makeTrack, observation, routeProgress, routes, timing, type ActorId, type Coordinate, type Destination, type RouteId } from './mission'
 import { missionEventTitle } from './missionEvents'
-import { planDestination } from './routePlanner'
+import { planCustomTrack, planDestination } from './routePlanner'
 import { distanceMeters, roverMoving, roverPosition, scanCoverage, scanOrder, waypointOrder, type RoverOrder } from './roverMotion'
 import { hazardLabels, scoutHazards, wildlifePhotos, type ScoutHazardId } from './scoutHazards'
 import './cockpit.css'
@@ -61,6 +61,7 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
   const [planned, setPlanned] = useState<ReturnType<typeof planDestination>>(null)
   const [option, setOption] = useState(0)
   const [picking, setPicking] = useState(false)
+  const [draftPoints, setDraftPoints] = useState<Coordinate[] | null>(null)
   const [freeExploration, setFreeExploration] = useState(false)
   const [pickError, setPickError] = useState(false)
   const [roverDraft, setRoverDraft] = useState<RoverDraft | null>(null)
@@ -104,14 +105,16 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
   const started = elapsed > 0 || playing || rerouted
   const progress = Math.round(elapsed / timing.arrival * 100)
   const selectedPlan = planned?.options[option]
-  const comparisonTrack = started ? undefined : planned?.options[1 - option]?.track
+  const alternateTrack = started ? undefined : planned?.options[1 - option]?.track
   const missionTrack = demoTrack ?? selectedPlan?.track ?? route
   const actorTrails = demo?.trails
     ? { explorer: demo.trails.wearable, CH2019: demo.trails.CH2019, QrX16: demo.trails.QrX16 }
     : !demo && walkedBeforeReroute.length
       ? { explorer: [[...walkedBeforeReroute, ...routeProgress(missionTrack, elapsed).traveled.slice(1)]] }
       : undefined
-  const routeName = demo ? routes['access-road'].name : selectedPlan ? routeLabels[selectedPlan.profile] : routes[route].name
+  const currentRouteLabel = selectedPlan?.profile === 'off-track' && selectedPlan.track.points.length > 2
+    ? 'Parcours personnalisé' : selectedPlan && routeLabels[selectedPlan.profile]
+  const routeName = demo ? routes['access-road'].name : currentRouteLabel ?? routes[route].name
   const destinationName = demo ? destinations.canyon.name : planned ? 'Point sur la carte' : destinations[destination].name
   const positions = actorPositions(missionTrack, elapsed, reported)
   const selectedRobot = robots.find((robot) => robot.id === panel)
@@ -151,6 +154,12 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
     if (device?.stale) staleAgeSeconds[id] = device.age_seconds
   }
   if (demo?.devices.wearable) positions.explorer = demo.devices.wearable.reading.position
+  const customOrigin = started ? positions.explorer : undefined
+  const draftPlan = draftPoints ? planCustomTrack(draftPoints, customOrigin) : null
+  const comparisonTrack = draftPoints ? draftPlan?.options[0].track : alternateTrack
+  const offTrackDescription = selectedPlan && selectedPlan.track.points.length > 2
+    ? 'Tracé simulé entre vos points. Terrain et dangers non évalués.'
+    : 'Trajet direct simulé. Terrain et dangers non évalués.'
   const explorerPosition = useRef(positions.explorer)
   const [explorerLat, explorerLng] = positions.explorer
   const scoutOrder = orders.CH2019
@@ -159,7 +168,7 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
   const radius = roverDraft?.kind === 'patrol' ? patrolRadius : activeOrder?.kind === 'patrol' ? activeOrder.radius : undefined
   const picker = demo || attachedRobot || view !== 'field' ? null
     : selectedRobot && roverDraft?.kind === 'waypoint' && !roverDraft.target ? 'rover'
-    : picking && panel === 'mission' ? (freeExploration ? 'free' : 'track') : null
+    : picking && panel === 'mission' ? (draftPoints ? 'draw' : freeExploration ? 'free' : 'track') : null
 
   useEffect(() => {
     explorerPosition.current = [explorerLat, explorerLng]
@@ -282,6 +291,10 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
   function openPanel(next: Panel) {
     setSheetOpen(true)
     setRoverDraft(null)
+    if (next !== 'mission') {
+      setPicking(false)
+      setDraftPoints(null)
+    }
     const openHealthRoute = backToCockpit && demo && next === 'explorer'
     setReplay((state) => ({ ...state, panel: openHealthRoute ? 'mission' : next }))
     if (openHealthRoute) location.hash = '#/map/sante'
@@ -308,6 +321,7 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
     setDestination(next)
     setPlanned(null)
     setPicking(false)
+    setDraftPoints(null)
     setPickError(false)
     setRoute(destinations[next].routes[0])
     setChecked((current) => [current[0], current[1], false])
@@ -329,6 +343,7 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
     setWalkedBeforeReroute([])
     setPlanned(null)
     setPicking(false)
+    setDraftPoints(null)
     setChecked([false, false, false])
     setOrders({})
     setAutomaticScout(false)
@@ -339,9 +354,18 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
   }
 
   function toggleDestinationPicker() {
+    setDraftPoints(null)
     setPicking(!picking)
     setPickError(false)
     if (!picking) showOnPhone('namib-expedition-map')
+  }
+
+  function beginTrack() {
+    setReplay((state) => ({ ...state, playing: false }))
+    setDraftPoints([])
+    setPicking(true)
+    setPickError(false)
+    showOnPhone('namib-expedition-map')
   }
 
   function selectMapPoint(point: Coordinate, free = freeExploration) {
@@ -350,9 +374,20 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
       showOnPhone('namib-controls')
       return
     }
-    const result = planDestination(point, free, started ? positions.explorer : undefined)
-    setPickError(!result)
-    if (!result) return
+    if (draftPoints) {
+      const next = [...draftPoints, point]
+      const plan = planCustomTrack(next, customOrigin)
+      setPickError(!plan)
+      if (plan) setDraftPoints(next)
+      return
+    }
+    const track = planDestination(point, free, customOrigin) ?? planCustomTrack([point], customOrigin)
+    setPickError(!track)
+    if (track) applyPlannedTrack(track)
+  }
+
+  function applyPlannedTrack(result: NonNullable<ReturnType<typeof planDestination>>) {
+    setDraftPoints(null)
     setPlanned(result)
     setSheetOpen(true)
     setOption(0)
@@ -432,6 +467,12 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
           discovered={discovered} scoutTrail={scan?.traveled} onHazards={() => openFieldDetails('hazards')}
           onPickDestination={!demo && panel === 'mission' && view === 'field' ? toggleDestinationPicker : undefined}
           onDestination={selectMapPoint} destinationError={pickError}
+          drawing={draftPoints ? {
+            count: draftPoints.length,
+            undo: () => { setDraftPoints((current) => current?.slice(0, -1) ?? null); setPickError(false) },
+            confirm: () => { if (draftPlan) applyPlannedTrack(draftPlan) },
+            cancel: toggleDestinationPicker,
+          } : undefined}
           onActor={openFieldDetails} onObservation={() => openFieldDetails('incident')} onGuide={() => setGuide('index')} />
 
         <nav className="namib-mobile-deck" aria-label="Navigation de terrain" lang="fr">
@@ -534,6 +575,11 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
                   <div><strong>Mission partagée</strong><code>{demo.run_id.slice(0, 8)}</code></div>
                   <progress aria-label="Progression de la mission partagée" value={progress} max={100} />
                   <a href="#/hq">Ouvrir Star Command</a>
+                  <button type="button" className="namib-secondary" onClick={() => {
+                    setSharedRunId(null)
+                    sessionStorage.removeItem('namib-mission-run')
+                    beginTrack()
+                  }}>Quitter le replay et tracer un parcours</button>
                   <a href="#/detective/sesriem">Auditer la mission</a>
                   <button type="button" className="namib-secondary" onClick={() => openFieldDetails('explorer')}>Santé de l’explorateur</button>
                   {demo.events.length > 0 && <p>{missionEventTitle(demo.events[0])}</p>}
@@ -568,11 +614,12 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
                   </label>
                   <label className="namib-free-choice" lang="fr">
                     <input type="checkbox" checked={freeExploration} onChange={(event) => setFreeExploration(event.currentTarget.checked)} />
-                    Exploration libre hors piste
+                    Préférer un trajet direct
                   </label>
                   <button type="button" className="namib-secondary namib-pick-button" lang="fr" aria-pressed={picking} onClick={toggleDestinationPicker}>
                     <Icon name="pin" size={18} />{picking ? 'Annuler la sélection' : 'Choisir sur la carte'}
                   </button>
+                  <button type="button" className="namib-secondary" lang="fr" onClick={beginTrack} disabled={picking}>Tracer mon parcours</button>
                   <details className="namib-field-detail" lang="fr">
                     <summary>Explorer un autre secteur</summary>
                     <div className="namib-sector-options">
@@ -594,12 +641,12 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
                           setOption(index)
                           setChecked((current) => [current[0], current[1], false])
                         }} />
-                        <strong>{routeLabels[item.profile]}</strong>
+                        <strong>{item.profile === 'off-track' ? currentRouteLabel : routeLabels[item.profile]}</strong>
                         <small>{Math.ceil(item.minutes)} min · {(item.meters / 1000).toFixed(1)} km</small>
                       </label>
                     ))}
                     {planned.options.length > 1 && <p className="namib-location">Le détour réduit le passage sur la piste exposée du scénario.</p>}
-                    {selectedPlan?.profile === 'off-track' && <p className="namib-location">Trajet direct simulé. Terrain et dangers non évalués.</p>}
+                    {selectedPlan?.profile === 'off-track' && <p className="namib-location">{offTrackDescription}</p>}
                   </fieldset> : <fieldset className="namib-choices">
                     <legend>Choose a route</legend>
                     {destinations[destination].routes.map((id) => (
@@ -633,15 +680,16 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
                   </div>
                   <label className="namib-free-choice" lang="fr">
                     <input type="checkbox" checked={freeExploration} onChange={(event) => setFreeExploration(event.currentTarget.checked)} />
-                    Exploration libre hors piste
+                    Préférer un trajet direct
                   </label>
                   <button type="button" className="namib-secondary namib-pick-button" lang="fr"
                     aria-pressed={picking} onClick={toggleDestinationPicker}>
                     <Icon name="pin" size={18} />{picking ? 'Annuler la sélection' : 'Changer de destination'}
                   </button>
+                  <button type="button" className="namib-secondary" lang="fr" onClick={beginTrack} disabled={picking}>Tracer mon parcours</button>
                   {rerouted && <p className="namib-location" lang="fr">
                     {selectedPlan?.profile === 'off-track'
-                      ? 'Trajet direct simulé. Terrain et dangers non évalués.'
+                      ? offTrackDescription
                       : 'Nouvel itinéraire depuis votre position.'}
                   </p>}
                 </>
