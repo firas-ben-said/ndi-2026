@@ -21,3 +21,7 @@ Comment l'équipe applique le Toyota Production System au projet « Seul dans le
 
 - Petites PR vers `develop`, fusion vers `main` chaque heure.
 - Pas de rush final : la régularité des commits est mesurée.
+
+## Résilience
+
+- Exercice de résilience à 04:19 UTC : 4 échecs volontaires (`test_resilience_drill.py`), chacun corrigé au commit suivant, `main` revenu à l'identique.
