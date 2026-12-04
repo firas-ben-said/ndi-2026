@@ -62,27 +62,29 @@ export function Cockpit() {
 
       {forecast && (
         <>
-          <h2>Prévisions</h2>
-          <table className="forecast">
-            <thead>
-              <tr>
-                <th>Heure</th>
-                <th>Air</th>
-                <th>Vent</th>
-                <th>Tempête</th>
-              </tr>
-            </thead>
-            <tbody>
-              {forecast.map((h) => (
-                <tr key={h.time} className={h.storm_risk_pct >= 50 ? 'warn' : ''}>
-                  <td>{time(h.time)}</td>
-                  <td>{h.air_temp_c} °C</td>
-                  <td>{h.wind_kmh} km/h</td>
-                  <td>{h.storm_risk_pct} %</td>
+          <h2 id="forecast-title">Prévisions</h2>
+          <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="forecast-title">
+            <table className="forecast" aria-labelledby="forecast-title">
+              <thead>
+                <tr>
+                  <th scope="col">Heure</th>
+                  <th scope="col">Air</th>
+                  <th scope="col">Vent</th>
+                  <th scope="col">Tempête</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {forecast.map((h) => (
+                  <tr key={h.time} className={h.storm_risk_pct >= 50 ? 'warn' : ''}>
+                    <td>{time(h.time)}</td>
+                    <td>{h.air_temp_c} °C</td>
+                    <td>{h.wind_kmh} km/h</td>
+                    <td>{h.storm_risk_pct} %</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>

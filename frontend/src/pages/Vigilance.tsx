@@ -65,8 +65,8 @@ export function Vigilance() {
 
   const latest = state?.latest
   return (
-    <section>
-      <h1>Vigilance</h1>
+    <section aria-labelledby="vigilance-title">
+      <h1 id="vigilance-title">Vigilance</h1>
       {latest ? (
         <p className={`card verdict ${latest.status === 'ok' ? 'ok' : 'danger'}`}>
           <span className="big">{latest.score}/100</span> {LABEL[latest.status]} · réaction {latest.median_ms} ms

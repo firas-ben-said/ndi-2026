@@ -30,6 +30,7 @@ describe('<Checklist />', () => {
     serveApi({ 'GET /api/tasks': () => ({ status: 503 }) })
     render(<Checklist />)
     expect((await screen.findByRole('alert')).textContent).toBe('HTTP 503')
+    expect(screen.queryByText("Aucun protocole pour aujourd'hui.")).toBeNull()
   })
 
   it('checks a departure with the packed equipment', async () => {
@@ -66,5 +67,12 @@ describe('<Checklist />', () => {
     await screen.findByLabelText(/Radio satellite/)
     fireEvent.click(screen.getByRole('button', { name: 'Vérifier' }))
     await waitFor(() => expect(screen.getByText('HTTP 422')).toBeTruthy())
+  })
+
+  it('marks busy while loading and shows an empty state', async () => {
+    serveApi({ 'GET /api/tasks': () => ({ body: [] }), 'GET /api/equipment': () => ({ body: [] }) })
+    render(<Checklist />)
+    expect(await screen.findByText('Aucun protocole pour aujourd\'hui.')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Check-list' })).toBeTruthy()
   })
 })

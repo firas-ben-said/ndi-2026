@@ -90,21 +90,23 @@ export function Incident({ incidentId, routeError }: { incidentId?: string; rout
         <article className="card metric"><h2>Uncertainty</h2><p className="big incident-state">{evidence.uncertainty}</p></article>
       </div>
 
-      <h2>Evidence receipts</h2>
-      <table className="logs">
-        <thead><tr><th>Receipt</th><th>Robot</th><th>Observation</th><th>Observed</th><th>Received</th></tr></thead>
-        <tbody>
-          {evidence.receipts.map((receipt) => (
-            <tr key={receipt.id}>
-              <td><a href={receipt.evidence_link}>{receipt.id}</a></td>
-              <td>{receipt.robot_id}</td>
-              <td>{receipt.source_observation_id}</td>
-              <td>{receipt.observed_at}</td>
-              <td>{receipt.received_at}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h2 id="receipts-title">Evidence receipts</h2>
+      <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="receipts-title">
+        <table className="logs" aria-labelledby="receipts-title">
+          <thead><tr><th scope="col">Receipt</th><th scope="col">Robot</th><th scope="col">Observation</th><th scope="col">Observed</th><th scope="col">Received</th></tr></thead>
+          <tbody>
+            {evidence.receipts.map((receipt) => (
+              <tr key={receipt.id}>
+                <td><a href={receipt.evidence_link}>{receipt.id}</a></td>
+                <td>{receipt.robot_id}</td>
+                <td>{receipt.source_observation_id}</td>
+                <td>{receipt.observed_at}</td>
+                <td>{receipt.received_at}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="muted">{evidence.calculation_rule}</p>
 
       {draft ? (

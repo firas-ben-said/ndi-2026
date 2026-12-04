@@ -156,3 +156,76 @@ button.ghost:hover { background: rgba(153, 182, 210, .22); }
 .dd-excluded td { text-decoration: line-through; color: var(--muted); }
 .dd-compare { margin: 1rem 0; }
 .detective .verdict .big { font-size: 1.5rem; }
+/* ============================================================
+   Mobile responsiveness + UX hardening (additive, appended).
+   Requires `viewport-fit=cover` on the viewport meta (index.html).
+   ============================================================ */
+
+/* Safe areas on notched phones. */
+body {
+  padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+/* Tables scroll inside their own region instead of widening the page. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+}
+.table-scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.table-scroll .forecast, .table-scroll .logs { width: 100%; }
+.forecast th, .logs th { white-space: nowrap; }
+.forecast td, .logs td { overflow-wrap: anywhere; }
+
+/* No horizontal blowout on long values / words. */
+.card, .metric, .list li, .facts dd, .proposal p, .action-link { overflow-wrap: anywhere; }
+.action-link { max-width: 100%; }
+
+/* `.counters` shouldn't force 3 columns on a 320px phone. */
+.counters { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+
+/* `.facts` keys shouldn't starve values on narrow screens. */
+.facts { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
+@media (max-width: 480px) { .facts { grid-template-columns: minmax(0, 1fr); } }
+
+/* Critical alerts stay readable and tappable on any screen. */
+.alert { flex-wrap: wrap; }
+.critical { padding: max(2rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left)); }
+
+/* Touch devices: no sticky hover affordances. */
+@media (hover: none) {
+  .card:hover { transform: none; }
+  button:hover { background: var(--accent); }
+  button.ghost:hover { background: transparent; }
+  .topbar a:hover { background: transparent; }
+}
+
+/* Narrow phones (~320–480px). */
+@media (max-width: 480px) {
+  main { padding: 1rem .75rem; }
+  .card { padding: .9rem 1rem; }
+  .grid { gap: .5rem; }
+  .big { font-size: clamp(1.5rem, 6vw, 1.8rem); }
+}
+
+/* Sticky alerts must remain visible above the sticky topbar (topbar wraps to 2+ rows on phones). */
+.alerts { z-index: 7; }
+
+/* Checklist rows wrap instead of squeezing on narrow screens. */
+.task { flex-wrap: wrap; }
+
+/* Vigilance huge target keeps a usable size on short screens. */
+@media (max-width: 480px) { .huge { min-height: 32vh; } }
+
+/* Sticky topbar respects side safe-areas on notched phones. */
+.topbar { margin-inline: max(.5rem, env(safe-area-inset-left, 0)) max(.5rem, env(safe-area-inset-right, 0)); }
+
+/* `.metric` content (numbers + long words) wraps instead of overflowing. */
+.metric p { overflow-wrap: anywhere; }
+.metric .big { overflow-wrap: anywhere; }
+
+/* Alerts respect safe-areas and long messages don't overflow. */
+.alerts { padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0); }
+.alert { overflow-wrap: anywhere; }

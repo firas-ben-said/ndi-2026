@@ -90,20 +90,35 @@ export function Logs() {
         <button className="ghost" onClick={() => api.fail('panic').catch(() => {})}>Panic</button>
       </div>
 
-      <table className="logs">
-        <thead>
-          <tr>
-            <th>Heure</th>
-            <th>Niveau</th>
-            <th>Composant</th>
-            <th>Message</th>
-            <th>Request</th>
-          </tr>
-        </thead>
-        <tbody>
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Journal d'erreurs">
+        <table className="logs" aria-label="Journal d'erreurs">
+          <thead>
+            <tr>
+              <th scope="col">Heure</th>
+              <th scope="col">Niveau</th>
+              <th scope="col">Composant</th>
+              <th scope="col">Message</th>
+              <th scope="col">Request</th>
+            </tr>
+          </thead>
+          <tbody>
           {entries.map((e) => (
             <Fragment key={e.id}>
-              <tr className={`row lvl-${e.level}`} onClick={() => setOpen(open === e.id ? null : e.id)}>
+              <tr
+                className={`row lvl-${e.level}`}
+                tabIndex={0}
+                aria-expanded={open === e.id}
+                aria-controls={`logs-details-${e.id}`}
+                onClick={() => setOpen(open === e.id ? null : e.id)}
+                onKeyDown={(ev) => {
+                  // keyboard parity with the mouse; don't hijack keys from the inner request button
+                  if (ev.target !== ev.currentTarget) return
+                  if (ev.key === 'Enter' || ev.key === ' ') {
+                    ev.preventDefault()
+                    setOpen(open === e.id ? null : e.id)
+                  }
+                }}
+              >
                 <td>{new Date(e.time).toLocaleTimeString()}</td>
                 <td>{e.level}</td>
                 <td>{e.component}</td>
@@ -124,7 +139,7 @@ export function Logs() {
                 </td>
               </tr>
               {open === e.id && (
-                <tr>
+                <tr id={`logs-details-${e.id}`}>
                   <td colSpan={5}>
                     <pre>{JSON.stringify(e.attrs, null, 2)}</pre>
                   </td>
@@ -132,8 +147,9 @@ export function Logs() {
               )}
             </Fragment>
           ))}
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
       {entries.length === 0 && <p className="muted">Rien à signaler ☕</p>}
     </section>
   )

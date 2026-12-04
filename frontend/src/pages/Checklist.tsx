@@ -37,8 +37,8 @@ export function Checklist() {
 
   const due = tasks.filter((t) => t.due).length
   return (
-    <section className="field-checklist" lang="fr">
-      <h1>Check-list</h1>
+    <section className="field-checklist" lang="fr" aria-labelledby="checklist-title" aria-busy={loading}>
+      <h1 id="checklist-title">Check-list</h1>
       <p><a href="#/detective">Vérifier les scans du sac avec Data Detective</a></p>
       {error && (
         <p role="alert" className="error">
@@ -48,6 +48,7 @@ export function Checklist() {
 
       <div className="checklist-heading"><h2>Protocoles du jour</h2>{!loading && !error && <span>{due} à faire</span>}</div>
       {loading && <p role="status">Chargement des protocoles…</p>}
+      {!loading && !error && tasks.length === 0 && <p className="muted">Aucun protocole pour aujourd'hui.</p>}
       <ul className="checklist-tasks">
         {tasks.map((t) => (
           <li key={t.id} className={`task ${t.due ? '' : 'done'}`}>
@@ -61,7 +62,7 @@ export function Checklist() {
                 Fait
               </button>
             ) : (
-              <span aria-label="terminé">✔</span>
+              <span aria-label="terminé" role="img">✔</span>
             )}
           </li>
         ))}
