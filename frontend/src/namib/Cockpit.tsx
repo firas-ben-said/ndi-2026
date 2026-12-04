@@ -500,7 +500,6 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
               <button type="button" onClick={() => openFieldDetails('journal')}>Journal de mission</button>
               <button type="button" onClick={() => openFieldDetails('conditions')}>Météo et GPS</button>
               <button type="button" onClick={() => openFieldDetails('checklist')}>Check-list</button>
-              <button type="button" onClick={() => openFieldDetails('hazards')}>Faune et dangers</button>
               <button type="button" onClick={() => setGuide('index')}>Guide de terrain</button>
               <button type="button" aria-pressed={soundEnabled} onClick={toggleSound}>Alertes sonores</button>
               {demo && <a href="#/detective/sesriem">Audit de la mission</a>}
@@ -730,15 +729,27 @@ export function Cockpit({ backToCockpit = false, healthView = false, checklistVi
           {panel === 'hazards' && (
             <div lang="fr">
               <h1>Signalements du robot</h1>
-              <p className="namib-location">Observations du scénario et détections reçues à vérifier.</p>
+              {!reported && discovered.length === 0 && !latestReceipt &&
+                <p className="namib-location">Aucun signalement pour le moment.</p>}
               <ul className="namib-discovered">
+                {reported && <li>
+                  <strong>Serpent possible</strong>
+                  <p>CH2019 · Observation simulée à vérifier.</p>
+                  <button className="namib-secondary" type="button" onClick={() => openFieldDetails('incident')}>Voir les preuves</button>
+                </li>}
                 {scoutHazards.filter(({ id }) => discovered.includes(id)).map((hazard) => (
-                  <li key={hazard.id}><strong>{hazard.title}</strong><p>{hazard.detail}</p></li>
+                  <li key={hazard.id}>
+                    <strong>{hazard.title}</strong>
+                    <p>CH2019 · Simulation</p>
+                    <p>{hazard.detail}</p>
+                  </li>
                 ))}
+                {latestReceipt && remoteObservation && <li>
+                  <strong>{hazardLabels[remoteObservation.kind]}</strong>
+                  <p>{latestReceipt.robot} · Signalement reçu à vérifier.</p>
+                  <button className="namib-secondary" type="button" onClick={() => locate(latestReceipt.packet.position)}>Voir sur la carte</button>
+                </li>}
               </ul>
-              {newReceipt && <p><strong>{hazardTitle}</strong> · Dernier signalement reçu
-                <button className="namib-secondary" type="button" onClick={() => locate(newReceipt.packet.position)}>Voir sur la carte</button>
-              </p>}
               <h2>Photos de référence</h2>
               <div className="namib-wildlife">
                 {wildlifePhotos.map(({ image, label, commons, author }) => (
